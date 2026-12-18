@@ -1,0 +1,23 @@
+{
+  "name": "skylog",
+  "version": "1.4.0",
+  "private": true,
+  "description": "航迹 SkyLog · 个人飞行时间日志（纯静态、无依赖）",
+  "scripts": {
+    "start": "python -m http.server 4173 --bind 127.0.0.1",
+    "test": "node tests/run-all.js",
+    "capture:desktop": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/desktop.png --width 1440 --height 900 --dpr 2 --full-page",
+    "capture:mobile": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/mobile.png --width 430 --height 932 --dpr 2 --mobile --full-page",
+    "capture:week": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/week-expanded.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/week-rolling.js --hover-selectors \".stat-168;.week-row:last-child .week-seg:last-child\" --hover-wait 600",
+    "capture:week-calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/week-calendar.png --width 1440 --height 1200 --dpr 2 --wait 1000 --eval-file scripts/previews/week-calendar.js",
+    "capture:month": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/month-detail.png --width 1440 --height 1250 --dpr 2 --wait 1000 --eval-file scripts/previews/month-detail.js --hover-selectors \"#monthCard\" --hover-wait 650",
+    "capture:rules": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/form-rollover.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/form-rollover.js",
+    "capture:any": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-24h-five-days.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-five.js",
+    "capture:calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-24h-calendar.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-calendar.js",
+    "capture:any168": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-168h-eight-days.png --width 1440 --height 1200 --dpr 2 --wait 1000 --eval-file scripts/previews/any-168h.js",
+    "capture:any168-calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-168h-calendar.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-168h-calendar.js",
+    "capture:feedback": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/feedback.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback.js",
+    "capture:feedback-prepared": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/feedback-prepared.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-prepared.js",
+    "publish:github": "node scripts/publish-github.mjs"
+  }
+}

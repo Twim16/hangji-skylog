@@ -1,0 +1,75 @@
+/* SkyLog design tokens — edit these to re-skin the whole app. */
+:root {
+  /* Paper & surfaces */
+  --paper: #f4f0e8;
+  --paper-deep: #ede8dd;
+  --surface: #fcfaf5;
+  --surface-bright: #fffdf9;
+  --surface-muted: #f5f1e9;
+
+  /* Ink */
+  --ink: #142e30;
+  --ink-strong: #0d2426;
+  --ink-soft: #294a4c;
+  --muted: #6b7972;
+  --muted-soft: #94a09a;
+
+  /* Lines */
+  --line: rgba(20, 46, 48, 0.1);
+  --line-strong: rgba(20, 46, 48, 0.16);
+  --line-soft: rgba(20, 46, 48, 0.07);
+
+  /* Accents: warm = flight time (primary), teal = air time (secondary) */
+  --accent: #ee6a3a;
+  --accent-bright: #f58b5e;
+  --accent-deep: #c24d26;
+  --accent-soft: #fae8de;
+  --accent-tint: #f6d8c7;
+
+  --air: #3f7f79;
+  --air-deep: #2e655f;
+  --air-soft: #e7f0ed;
+  --air-tint: #cfe1dc;
+
+  --sky: #d3e4e3;
+  --sky-soft: #edf4f2;
+
+  /* Night card */
+  --night: #173235;
+  --night-deep: #102a2d;
+  --night-soft: #224548;
+  --cream: #f7f2e7;
+  --cream-muted: rgba(247, 242, 231, 0.66);
+  --cream-faint: rgba(247, 242, 231, 0.44);
+
+  /* Feedback */
+  --danger: #b5432c;
+  --danger-soft: #f9e7e1;
+
+  /* Elevation */
+  --shadow-card: 0 26px 64px -44px rgba(20, 46, 48, 0.42), 0 2px 6px rgba(20, 46, 48, 0.03);
+  --shadow-card-hover: 0 34px 70px -42px rgba(20, 46, 48, 0.45), 0 4px 10px rgba(20, 46, 48, 0.04);
+  --shadow-hero: 0 36px 74px -38px rgba(13, 36, 38, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-float: 0 18px 44px -18px rgba(13, 36, 38, 0.5);
+
+  /* Radii */
+  --radius-xl: 28px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius-xs: 9px;
+
+  /* Type */
+  --font-sans: "Noto Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-num: "DIN Next LT Pro", "DIN Alternate", "Bahnschrift", "Segoe UI", sans-serif;
+
+  /* Layout */
+  --page-width: 1200px;
+  --page-pad: 28px;
+  --header-h: 76px;
+  --gap: 20px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}

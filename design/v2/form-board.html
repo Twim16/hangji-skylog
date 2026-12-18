@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>航迹 SkyLog · V2 录入方式预览</title>
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/base.css">
+  <style>
+    :root {
+      --sim: #5d6fc7;
+    }
+
+    html, body {
+      min-height: 0;
+    }
+    body {
+      margin: 0;
+      padding: 34px 40px 40px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+    }
+    .board-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      max-width: 1900px;
+      margin: 0 auto;
+    }
+    .board-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-family: var(--font-num);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+    }
+    .board-kicker::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .board-head h1 {
+      margin: 9px 0 0;
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+    .board-head h1 em {
+      font-style: normal;
+      color: var(--accent-deep);
+    }
+    .board-note {
+      max-width: 380px;
+      margin: 0 0 5px;
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--muted);
+      text-align: right;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+      gap: 22px;
+      max-width: 1900px;
+      margin: 22px auto 0;
+    }
+    .board-panel {
+      min-width: 0;
+      padding: 16px 16px 14px;
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      background: linear-gradient(165deg, rgba(253, 251, 247, 0.98) 0%, rgba(249, 246, 239, 0.96) 100%);
+      box-shadow: var(--shadow-card);
+    }
+    .panel-cap {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 2px 5px 13px;
+    }
+    .panel-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex: none;
+      border-radius: 9px;
+      font-family: var(--font-num);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: #fffaf3;
+      background: var(--ink);
+    }
+    .panel-cap.tone-real .panel-index {
+      background: var(--accent);
+    }
+    .panel-cap.tone-warn .panel-index {
+      background: var(--danger);
+    }
+    .panel-cap.tone-sim .panel-index {
+      background: var(--sim);
+    }
+    .panel-cap h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+    }
+    .panel-cap p {
+      margin: 3px 0 0;
+      font-size: 9.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .board-panel iframe {
+      display: block;
+      width: 100%;
+      height: 872px;
+      border: 1px solid var(--line-soft);
+      border-radius: 18px;
+      background: var(--paper);
+    }
+    .board-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1900px;
+      margin: 18px auto 0;
+      font-size: 9.5px;
+      line-height: 1.6;
+      color: var(--muted-soft);
+    }
+  </style>
+</head>
+<body>
+  <header class="board-head">
+    <div>
+      <p class="board-kicker">SKYLOG V2 · DESIGN PREVIEW</p>
+      <h1>两种录入方式，<em>各自说清楚。</em></h1>
+    </div>
+    <p class="board-note">真机可只填开车与关车；起飞与落地为选填，但必须成对填写。模拟机只填开车与关车，全部计入飞行时间，不计空中时间。</p>
+  </header>
+
+  <main class="board-grid">
+    <section class="board-panel">
+      <div class="panel-cap tone-real">
+        <span class="panel-index">01</span>
+        <div>
+          <h2>真机时间 · 仅开关车</h2>
+          <p>只输入开车与关车即可保存；未记录空中时间，后续所有统计只计飞行时间。</p>
+        </div>
+      </div>
+      <iframe src="index.html?focus=form&form=real" title="真机时间：只填开车与关车" scrolling="no"></iframe>
+    </section>
+    <section class="board-panel">
+      <div class="panel-cap tone-warn">
+        <span class="panel-index">02</span>
+        <div>
+          <h2>真机时间 · 成对校验</h2>
+          <p>只填了起飞或落地其中之一时，明确标出缺失项并阻止保存，保证空中时间不被误算。</p>
+        </div>
+      </div>
+      <iframe src="index.html?focus=form&form=error" title="真机时间：起飞与落地成对校验" scrolling="no"></iframe>
+    </section>
+    <section class="board-panel">
+      <div class="panel-cap tone-sim">
+        <span class="panel-index">03</span>
+        <div>
+          <h2>模拟机时间 · 只填开关车</h2>
+          <p>没有空中时间输入；时长全部计入飞行时间，并在所有统计中单独拆出模拟机时间。</p>
+        </div>
+      </div>
+      <iframe src="index.html?focus=form&form=sim" title="模拟机时间：只填开车与关车" scrolling="no"></iframe>
+    </section>
+  </main>
+
+  <footer class="board-foot">
+    <span>设计预览 · 示例数据 · 正式功能待确认后开发</span>
+    <span>真机 / 模拟机在横条与统计中分别使用橙色 / 靛蓝色</span>
+  </footer>
+  <script>
+    (function () {
+      function fit(frame) {
+        try {
+          var doc = frame.contentDocument;
+          if (!doc || !doc.body) return;
+          var height = doc.body.scrollHeight;
+          if (height > 0) frame.style.height = height + 'px';
+        } catch (err) {
+          /* keep the default height */
+        }
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('.board-panel iframe'), function (frame) {
+        frame.addEventListener('load', function () {
+          fit(frame);
+          setTimeout(function () {
+            fit(frame);
+          }, 350);
+        });
+        if (frame.contentDocument && frame.contentDocument.readyState === 'complete') fit(frame);
+      });
+    })();
+  </script>
+</body>
+</html>

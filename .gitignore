@@ -1,0 +1,9 @@
+# Local tooling / secrets / deployment state — never publish these
+tools/
+deploy-state.json
+node_modules/
+dist/
+*.log
+
+# Local test/capture artifacts
+preview/_*

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F4F0E8">
+  <title>航迹 SkyLog · 飞行时间日志</title>
+  <meta name="description" content="记录真机与模拟机的飞行时间，自动计算空中与飞行时长；按真机 / 模拟机拆分统计，查看实时 24H、任意 24H / 168H、默认 7 个日历日（可切换连续 168H）与本月逐日飞行日历；自动阻止时间重叠并校验事件顺序。">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/v2.css">
+</head>
+<body class="app-v2">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <div class="bg-decor" aria-hidden="true">
+    <svg class="bg-orbit" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMin slice">
+      <circle cx="1260" cy="40" r="280" stroke="#173235" stroke-opacity="0.055"/>
+      <circle cx="1260" cy="40" r="390" stroke="#173235" stroke-opacity="0.045" stroke-dasharray="1.5 9"/>
+      <circle cx="1260" cy="40" r="510" stroke="#173235" stroke-opacity="0.035"/>
+      <path d="M700 148 C 900 58, 1130 54, 1400 170" stroke="#173235" stroke-opacity="0.11" stroke-width="1.2" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <circle cx="700" cy="148" r="3.2" fill="#EE6A3A" fill-opacity="0.6"/>
+      <path d="M-80 880 C 200 730, 420 760, 700 870" stroke="#173235" stroke-opacity="0.06" stroke-width="1.2" stroke-dasharray="2 9" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="bg-grain" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand" href="#overview" aria-label="航迹 SkyLog，回到总览">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none">
+            <rect width="44" height="44" rx="14" fill="#173235"/>
+            <path d="M10 30.5 C 16.5 24, 23 18.5, 31 13.5" stroke="#EE6A3A" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="0.4 5"/>
+            <path d="M37.5 8.5 L24 15.2 L29.6 17.7 L31.7 23.8 Z" fill="#F8F3E7"/>
+            <path d="M37.5 8.5 L29.6 17.7 L24 15.2 Z" fill="#E9DFC9" fill-opacity="0.6"/>
+            <circle cx="9.6" cy="31" r="2.1" fill="#F8F3E7"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-line">
+            <span class="brand-cn">航迹</span>
+            <span class="brand-en">SKYLOG</span>
+          </span>
+          <span class="brand-sub">飞行时间日志</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link is-active" href="#overview" data-nav="overview">总览</a>
+        <a class="nav-link" href="#new-log" data-nav="new-log">新增记录</a>
+        <a class="nav-link" href="#records" data-nav="records">飞行记录</a>
+      </nav>
+
+      <div class="header-live" aria-label="实时时间">
+        <span class="live-status"><i class="live-dot" aria-hidden="true"></i>实时更新</span>
+        <span class="header-divider" aria-hidden="true"></span>
+        <span class="header-clock">
+          <span class="header-date" id="headerDate">2026.12.16 · 周三</span>
+          <time class="header-time" id="headerTime">15:54:30</time>
+        </span>
+      </div>
+
+      <a class="mobile-add" href="#new-log" aria-label="新增飞行记录">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.2V15.8M4.2 10H15.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="intro" aria-labelledby="pageTitle">
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>FLIGHT TIME JOURNAL <span class="eyebrow-slash">/</span> 飞行时间日志</p>
+        <h1 id="pageTitle">每一次起落，<span class="hl">都算数</span><span class="period">。</span></h1>
+        <p class="intro-sub">真机、模拟机分开记，飞行时间合并算<br>实时 24H、任意 24 / 168H、最近 7 天与本月都看得清真机与模拟机各占多少</p>
+      </div>
+      <aside class="intro-note" aria-label="滚动窗口说明">
+        <svg class="note-route" viewBox="0 0 156 22" fill="none" aria-hidden="true">
+          <path d="M2 18 C 38 18, 68 10, 104 5" stroke="#C05028" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1 5"/>
+          <circle cx="2" cy="18" r="2.5" fill="#C05028"/>
+          <path d="M128 1.5 L118 6.4 L122 8 L123.5 12.5 Z" fill="#173235"/>
+        </svg>
+        <p class="kicker">ROLLING OR PICK</p>
+        <p class="note-title">连续 24 / 168 小时，<br>也可以任选。</p>
+        <p class="note-text">实时统计随此刻前移；切到「任意 24H / 任意 168H」，可回看或预看任意一段连续窗口。</p>
+      </aside>
+    </section>
+
+    <section class="stats-grid" id="overview" aria-label="飞行时间总览">
+      <article class="hero-card v2-hero" id="heroCard" aria-labelledby="stat24Title">
+        <div class="hero-top">
+          <p class="kicker kicker-light" id="heroKicker">ROLLING 24H WINDOW</p>
+          <div class="mode-switch" id="modeSwitch" role="group" aria-label="连续窗口统计模式" data-mode="live">
+            <span class="mode-thumb" aria-hidden="true"></span>
+            <button class="mode-btn is-active" type="button" data-mode="live" id="modeLive" aria-pressed="true">
+              <span class="mode-ico mode-ico-live" aria-hidden="true"></span>实时 24H
+            </button>
+            <button class="mode-btn" type="button" data-mode="any" id="modeAny" aria-pressed="false">
+              <svg class="mode-ico mode-ico-cal" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.8" y="2.6" width="10.4" height="9.4" rx="2.2" stroke="currentColor" stroke-width="1.1"/><path d="M1.8 5.6H12.2M4.7 1.4V3.5M9.3 1.4V3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>任意 24H
+            </button>
+            <button class="mode-btn" type="button" data-mode="any168" id="modeAny168" aria-pressed="false">
+              <svg class="mode-ico mode-ico-cal" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.8" y="2.6" width="10.4" height="9.4" rx="2.2" stroke="currentColor" stroke-width="1.1"/><path d="M1.8 5.6H12.2M4.7 1.4V3.5M9.3 1.4V3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>任意 168H
+            </button>
+          </div>
+        </div>
+        <div class="hero-heading">
+          <h2 id="stat24Title">最近连续 24 小时</h2>
+          <span class="hero-tag" id="heroTag">连续滚动 · 非自然日</span>
+        </div>
+        <div class="hero-value-row">
+          <div class="hero-value">
+            <span class="hero-number" id="stat24" aria-live="polite">04:35</span>
+            <span class="hero-unit">小时 : 分钟</span>
+          </div>
+          <div class="hero-value-meta">
+            <span class="minutes-chip"><b id="stat24Minutes">275</b> 分钟</span>
+            <span class="hero-count" id="stat24Count">2 次飞行</span>
+          </div>
+        </div>
+        <div class="split-row split-row-dark" id="heroSplit" aria-label="真机与模拟机飞行时间拆分"></div>
+        <div class="hero-range">
+          <span class="range-label" id="heroRangeLabel">统计区间</span>
+          <span class="range-value" id="range24">12.15 15:54 → 12.16 15:54</span>
+          <span class="hero-updated"><i aria-hidden="true"></i><span id="heroUpdatedLabel">更新于</span> <b id="updatedAt">15:54</b></span>
+        </div>
+
+        <div class="hero-explorer">
+          <div class="live-panel" id="livePanel">
+            <div class="timeline">
+              <div class="timeline-track" id="timeline24" role="group" aria-label="最近 24 小时飞行时间段"></div>
+              <div class="timeline-ticks" aria-hidden="true">
+                <span>24h 前</span>
+                <span>18h 前</span>
+                <span>12h 前</span>
+                <span>6h 前</span>
+                <span class="is-now">现在</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="any-panel" id="anyPanel" hidden>
+            <div class="v2-cal" id="calendarView">
+              <div class="v2-cal-head">
+                <div class="v2-cal-heading">
+                  <span class="v2-cal-title" id="calTitle">2026 年 12 月</span>
+                  <span class="v2-cal-sub" id="calSub">点选一天，展开前后 5 天</span>
+                </div>
+                <div class="v2-cal-nav">
+                  <button class="cal-nav-btn" type="button" id="calPrev" aria-label="上一个月">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M8.7 2.8L4.5 7L8.7 11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button class="cal-today-btn" type="button" id="calToday">回到今天</button>
+                  <button class="cal-nav-btn" type="button" id="calNext" aria-label="下一个月">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.3 2.8L9.5 7L5.3 11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="v2-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+              <div class="v2-cal-grid" id="calGrid"></div>
+              <div class="v2-cal-foot">
+                <span class="v2-cal-hint" id="calHint">有飞行记录的日期会标出；点一天进入 5 天视图</span>
+                <span class="v2-cal-legend">
+                  <span><i class="legend-dot real"></i>真机</span>
+                  <span><i class="legend-dot sim"></i>模拟机</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="v2-five" id="fiveView" hidden>
+              <div class="v2-five-head">
+                <button class="v2-back" type="button" id="backToCalendar">
+                  <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M8.7 2.8L4.5 7L8.7 11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>月历
+                </button>
+                <div class="v2-five-title">
+                  <b id="fiveRange">12.14 – 12.18</b>
+                  <span id="fiveSub">选中 12.16 周三 · 今天</span>
+                </div>
+                <div class="v2-five-nav">
+                  <button class="day-nav-btn" type="button" id="dayPrev" aria-label="前一天">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M8.7 2.8L4.5 7L8.7 11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button class="day-today-btn" type="button" id="dayToday">今天</button>
+                  <button class="day-nav-btn" type="button" id="dayNext" aria-label="后一天">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.3 2.8L9.5 7L5.3 11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="v2-five-cols" aria-hidden="true">
+                <span>日期</span><span>每行一个自然日 · 24 小时</span><span>当日小计</span>
+              </div>
+              <div class="v2-five-rows" id="fiveRows"></div>
+
+              <div class="v2-window" id="windowBox">
+                <div class="v2-window-head">
+                  <span class="v2-window-label"><i class="frame-mark" aria-hidden="true"></i><b id="windowFrameLabel">24H 选框</b><em>拖动定位 · 微调精确到 1 分钟</em></span>
+                  <span class="v2-window-hint" id="windowHint">可继续向后拖入未来两天</span>
+                </div>
+                <div class="v2-window-strip" id="windowStrip">
+                  <div class="v2-strip-track" id="stripTrack"></div>
+                  <div class="v2-strip-now" id="stripNow" hidden><span>现在</span></div>
+                  <div class="v2-window-frame" id="windowFrame" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="24 小时选框；左右方向键按 1 分钟移动，Shift 每次 15 分钟，PageUp/PageDown 1 小时，Home/End 到边界" aria-valuemin="0" aria-valuemax="5760" aria-valuenow="0" aria-valuetext="24 小时选框">
+                    <span class="v2-grip left" aria-hidden="true"></span>
+                    <span class="v2-frame-tag" id="frameTag">24H</span>
+                    <span class="v2-grip right" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="v2-strip-days" id="stripDays"></div>
+                <div class="v2-window-tools" id="windowTools" role="group" aria-label="选框微调">
+                  <button class="window-nudge" type="button" data-nudge="-15" aria-label="选框起点提前 15 分钟">−15m</button>
+                  <button class="window-nudge" type="button" data-nudge="-1" aria-label="选框起点提前 1 分钟">−1m</button>
+                  <span class="window-tools-hint">点按微调 · 长按连续</span>
+                  <button class="window-nudge" type="button" data-nudge="1" aria-label="选框起点推后 1 分钟">+1m</button>
+                  <button class="window-nudge" type="button" data-nudge="15" aria-label="选框起点推后 15 分钟">+15m</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="hero-foot" id="heroFoot">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.1"/><path d="M8 7.2V11M8 5.1V5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span id="heroFootText">按「飞行时间 = 关车 − 开车」与窗口的实际重叠部分统计；每段按真机 / 模拟机着色。</span>
+        </p>
+      </article>
+
+      <div class="side-stats v2-side">
+        <article class="stat-card stat-168 week-card v2-week" id="weekCard" aria-labelledby="stat168Title">
+          <div class="stat-top">
+            <p class="kicker" id="weekKicker">LAST 7 CALENDAR DAYS</p>
+            <div class="week-head-tools">
+              <div class="week-mode-switch" id="weekModeSwitch" role="group" aria-label="最近 7 天查看方式">
+                <button class="week-mode-btn is-active" type="button" data-week-mode="calendar" aria-pressed="true">7 个日历日</button>
+                <button class="week-mode-btn" type="button" data-week-mode="rolling" aria-pressed="false">连续 168H</button>
+              </div>
+              <button class="week-toggle" type="button" id="weekToggle" aria-expanded="false" aria-controls="weekDetail" aria-label="展开最近 7 天逐日飞行时段" title="悬停 / 点按展开逐日明细">
+                <span class="tag" id="weekTag">7 日</span>
+                <svg class="week-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6.2L8 10.2L12 6.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="stat-main">
+            <div class="stat-copy">
+              <h2 id="stat168Title">最近 7 个日历日</h2>
+              <div class="stat-value"><span id="stat168">08:20</span><small>小时 : 分钟</small></div>
+              <p class="stat-sub" id="stat168Sub">4 次飞行 · 空中 06:45</p>
+            </div>
+            <div class="bars-wrap">
+              <div class="bars v2-bars" id="bars168" role="img" aria-label="最近 7 个日历日每日飞行时间分布，橙色为真机，蓝色为模拟机"></div>
+              <span class="bars-caption" id="weekBarUnit">每日</span>
+            </div>
+          </div>
+          <div class="split-row v2-card-split" id="split168" aria-label="最近 7 天真机与模拟机飞行时间拆分"></div>
+          <div class="stat-foot">
+            <span class="stat-range" id="range168">12.09 15:54 → 12.16 15:54</span>
+            <span class="tag-soft week-foot-hint"><span id="weekFootMode">日历日窗口</span><span class="hint-dot">·</span><span class="for-hover">悬停展开</span><span class="for-touch">点按展开</span></span>
+          </div>
+          <div class="week-detail" id="weekDetail" role="region" aria-labelledby="weekDetailTitle" aria-hidden="true">
+            <div class="week-detail-head">
+              <div>
+                <p class="kicker" id="weekDetailKicker">7 CALENDAR DAYS · DETAIL</p>
+                <h3 id="weekDetailTitle">逐日飞行时段</h3>
+              </div>
+              <span class="week-detail-badge">由早到晚</span>
+            </div>
+            <p class="week-detail-hint" id="weekDetailHint">每行是一个自然日（00:00–24:00）；今天只显示已发生部分；<span class="for-hover">悬停</span><span class="for-touch">点按</span>橙色 / 蓝色段查看该次飞行的开车与关车时间。</p>
+            <div class="week-rows" id="weekRows"></div>
+            <div class="week-detail-foot">
+              <span class="week-detail-note"><i class="lg lg-real" aria-hidden="true"></i>橙色 = 真机 <i class="lg lg-sim" aria-hidden="true"></i>蓝色 = 模拟机</span>
+              <span class="week-detail-range" id="weekDetailRange">12.09 15:54 → 12.16 15:54</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="stat-card stat-month v2-month" id="monthCard" aria-labelledby="statMonthTitle">
+          <div class="stat-top">
+            <p class="kicker">MONTH TO DATE</p>
+            <button class="week-toggle month-toggle" type="button" id="monthToggle" aria-expanded="false" aria-controls="monthDetail" aria-label="展开本月逐日飞行日历" title="悬停 / 点按展开本月逐日飞行日历">
+              <span class="tag tag-warm" id="monthTag">12月</span>
+              <svg class="week-chevron month-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6.2L8 10.2L12 6.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="stat-main">
+            <div class="stat-copy">
+              <h2 id="statMonthTitle">本月飞行</h2>
+              <div class="stat-value"><span id="statMonth">10:25</span><small>小时 : 分钟</small></div>
+              <p class="stat-sub" id="statMonthSub">5 次飞行 · 空中 08:30</p>
+            </div>
+          </div>
+          <div class="split-row v2-card-split" id="splitMonth" aria-label="本月真机与模拟机飞行时间拆分"></div>
+          <div class="month-strip-wrap">
+            <div class="month-strip v2-month-strip" id="monthStrip" role="img" aria-label="本月每日飞行记录，橙色为真机，蓝色为模拟机"></div>
+          </div>
+          <div class="stat-foot">
+            <span class="stat-range" id="rangeMonth">12.01 00:00 → 12.16 15:54</span>
+            <span class="foot-right">
+              <span class="strip-legend" aria-hidden="true">
+                <span><i class="lg lg-real"></i>真机</span>
+                <span><i class="lg lg-sim"></i>模拟机</span>
+                <span><i class="lg lg-today"></i>今天</span>
+              </span>
+              <span class="tag-soft">自然月</span>
+            </span>
+          </div>
+          <div class="week-detail month-detail" id="monthDetail" role="region" aria-labelledby="monthDetailTitle" aria-hidden="true">
+            <div class="week-detail-head">
+              <div>
+                <p class="kicker">MONTH GRID · DETAIL</p>
+                <h3 id="monthDetailTitle">本月逐日飞行</h3>
+              </div>
+              <span class="week-detail-badge">日历</span>
+            </div>
+            <p class="week-detail-hint">每格一天：橙色为真机，蓝色为模拟机；黑圈标出今天，今天只显示已发生部分。</p>
+            <div class="month-cal" id="monthDetailGrid" role="group" aria-label="本月逐日飞行日历"></div>
+            <div class="week-detail-foot">
+              <span class="week-detail-note"><i class="lg lg-real" aria-hidden="true"></i>橙色 = 真机 <i class="lg lg-sim" aria-hidden="true"></i>蓝色 = 模拟机 <i class="lg lg-today" aria-hidden="true"></i>黑圈 = 今天</span>
+              <span class="week-detail-range" id="monthDetailRange">12.01 00:00 → 12.16 16:55</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="stat-card v2-guide-card" id="guideCard" aria-labelledby="guideTitle">
+          <div class="stat-top">
+            <p class="kicker">HOW TO READ</p>
+            <span class="tag tag-warm">图例</span>
+          </div>
+          <h2 id="guideTitle">橙是真机，<br>蓝是模拟机。</h2>
+          <div class="guide-types">
+            <div class="guide-type">
+              <span class="guide-type-head"><i class="split-dot real"></i><b>真机时间</b><em>REAL</em></span>
+              <p>飞行时间 = 关车 − 开车；<br>完整记录另计空中时间。</p>
+            </div>
+            <div class="guide-type">
+              <span class="guide-type-head"><i class="split-dot sim"></i><b>模拟机时间</b><em>SIM</em></span>
+              <p>全部计入飞行时间；<br>不计算空中时间。</p>
+            </div>
+          </div>
+          <div class="guide-bar" aria-hidden="true">
+            <span class="g-real" style="flex: 3"></span>
+            <span class="g-sim" style="flex: 1.2"></span>
+          </div>
+          <div class="guide-bar-labels" aria-hidden="true">
+            <span><i class="legend-dot real"></i>真机</span>
+            <span><i class="legend-dot sim"></i>模拟机</span>
+            <span class="guide-air"><i class="legend-dot air"></i>空中（辅助）</span>
+          </div>
+          <p class="guide-foot">每项合计先给出飞行时间，再单独拆出真机 / 模拟机。任意 24H / 168H 按选框完整统计（含未来计划）；实时 24H、168H 与本月只计已发生部分。</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="form-card v2-form" id="new-log" aria-labelledby="formTitle" data-type="real">
+        <div class="form-head">
+          <div>
+            <p class="kicker" id="formKicker">NEW FLIGHT LOG</p>
+            <h2 id="formTitle"><span id="formTitleText">新增飞行记录</span> <span class="editing-tag" id="editingTag" hidden>编辑中</span></h2>
+          </div>
+          <span class="form-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 5.5V18.5M5.5 12H18.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <p class="form-hint" id="formHint">只填开车与关车即可保存；起飞、落地为选填，但必须成对填写。</p>
+
+        <div class="type-tabs" role="tablist" aria-label="飞行记录类型">
+          <button class="type-tab is-active" type="button" role="tab" id="tabReal" aria-selected="true" data-type="real">
+            <span class="type-tab-ico real" aria-hidden="true">
+              <svg viewBox="0 0 22 22" fill="none"><path d="M11 1.9L12.7 7.6L20 10.8V12.8L12.7 11.3V16L15.3 18.4V19.9L11 18.6L6.7 19.9V18.4L9.3 16V11.3L2 12.8V10.8L9.3 7.6L11 1.9Z" fill="currentColor"/></svg>
+            </span>
+            <span class="type-tab-text"><b>真机时间</b><em>REAL AIRCRAFT</em></span>
+            <span class="type-tab-note">可选空中时间</span>
+          </button>
+          <button class="type-tab" type="button" role="tab" id="tabSim" aria-selected="false" data-type="sim" tabindex="-1">
+            <span class="type-tab-ico sim" aria-hidden="true">
+              <svg viewBox="0 0 22 22" fill="none"><rect x="3.2" y="5" width="15.6" height="10.2" rx="3" stroke="currentColor" stroke-width="1.4"/><path d="M7 18.5H15M11 15.2V18.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7 9.6H9.6M12.4 9.6H15M7 11.8H9.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="type-tab-text"><b>模拟机时间</b><em>SIMULATOR</em></span>
+            <span class="type-tab-note">不计空中时间</span>
+          </button>
+        </div>
+
+        <form id="flightForm" novalidate autocomplete="off">
+          <div class="events">
+            <div class="event-row is-flight" data-event="start">
+              <div class="event-rail" aria-hidden="true"><span class="event-dot"></span></div>
+              <label class="event-label" for="startTime">
+                <span class="event-cn">开车</span>
+                <span class="event-en">ENGINE ON</span>
+              </label>
+              <div class="event-time">
+                <input class="time-input" id="startTime" name="startTime" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" aria-label="开车时间，24 小时制，例如 09:30">
+              </div>
+              <div class="event-date">
+                <input class="date-input" id="startDate" name="startDate" type="text" maxlength="10" placeholder="今天 · 自动" autocomplete="off" spellcheck="false" aria-label="开车日期，格式 YYYY-MM-DD，留空则为今天">
+                <button type="button" class="date-picker-btn" data-picker="start" aria-label="选择开车日期" title="选择日期">
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="3" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 7.5H15.5M6 2.2V4.8M12 2.2V4.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+                <input type="date" class="native-date" id="startPicker" data-native-date="start" tabindex="-1" aria-hidden="true">
+              </div>
+            </div>
+
+            <div class="event-row is-air is-optional" data-event="takeoff">
+              <div class="event-rail" aria-hidden="true"><span class="event-dot"></span></div>
+              <label class="event-label" for="takeoffTime">
+                <span class="event-cn">起飞<span class="opt-pill">选填</span></span>
+                <span class="event-en">TAKEOFF</span>
+              </label>
+              <div class="event-time">
+                <input class="time-input" id="takeoffTime" name="takeoffTime" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" aria-label="起飞时间，24 小时制，例如 09:30">
+              </div>
+              <div class="event-date">
+                <input class="date-input" id="takeoffDate" name="takeoffDate" type="text" maxlength="10" placeholder="今天 · 自动" autocomplete="off" spellcheck="false" aria-label="起飞日期，格式 YYYY-MM-DD，留空则为今天">
+                <button type="button" class="date-picker-btn" data-picker="takeoff" aria-label="选择起飞日期" title="选择日期">
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="3" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 7.5H15.5M6 2.2V4.8M12 2.2V4.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+                <input type="date" class="native-date" id="takeoffPicker" data-native-date="takeoff" tabindex="-1" aria-hidden="true">
+              </div>
+            </div>
+
+            <div class="event-row is-air is-optional" data-event="landing">
+              <div class="event-rail" aria-hidden="true"><span class="event-dot"></span></div>
+              <label class="event-label" for="landingTime">
+                <span class="event-cn">落地<span class="opt-pill">选填</span></span>
+                <span class="event-en">LANDING</span>
+              </label>
+              <div class="event-time">
+                <input class="time-input" id="landingTime" name="landingTime" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" aria-label="落地时间，24 小时制，例如 09:30">
+              </div>
+              <div class="event-date">
+                <input class="date-input" id="landingDate" name="landingDate" type="text" maxlength="10" placeholder="今天 · 自动" autocomplete="off" spellcheck="false" aria-label="落地日期，格式 YYYY-MM-DD，留空则为今天">
+                <button type="button" class="date-picker-btn" data-picker="landing" aria-label="选择落地日期" title="选择日期">
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="3" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 7.5H15.5M6 2.2V4.8M12 2.2V4.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+                <input type="date" class="native-date" id="landingPicker" data-native-date="landing" tabindex="-1" aria-hidden="true">
+              </div>
+            </div>
+
+            <div class="event-row is-flight" data-event="shutdown">
+              <div class="event-rail" aria-hidden="true"><span class="event-dot"></span></div>
+              <label class="event-label" for="shutdownTime">
+                <span class="event-cn">关车</span>
+                <span class="event-en">ENGINE OFF</span>
+              </label>
+              <div class="event-time">
+                <input class="time-input" id="shutdownTime" name="shutdownTime" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" aria-label="关车时间，24 小时制，例如 09:30">
+              </div>
+              <div class="event-date">
+                <input class="date-input" id="shutdownDate" name="shutdownDate" type="text" maxlength="10" placeholder="今天 · 自动" autocomplete="off" spellcheck="false" aria-label="关车日期，格式 YYYY-MM-DD，留空则为今天">
+                <button type="button" class="date-picker-btn" data-picker="shutdown" aria-label="选择关车日期" title="选择日期">
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="3" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 7.5H15.5M6 2.2V4.8M12 2.2V4.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+                <input type="date" class="native-date" id="shutdownPicker" data-native-date="shutdown" tabindex="-1" aria-hidden="true">
+              </div>
+            </div>
+          </div>
+
+          <p class="roll-note" id="rollNote" hidden></p>
+
+          <div class="computed" id="computed" role="group" aria-label="自动计算的时长">
+            <div class="computed-item computed-air is-unset" id="airCard">
+              <div class="computed-head"><i class="comp-dot comp-dot-air" aria-hidden="true"></i><span>空中时间</span><em>AIR TIME</em><span class="comp-opt">选填</span></div>
+              <div class="computed-value"><span id="airTime">--:--</span></div>
+              <div class="computed-formula" id="airFormula">起飞与落地成对填写后计算</div>
+            </div>
+            <div class="computed-item computed-flight" id="flightCard">
+              <div class="computed-head"><i class="comp-dot comp-dot-flight" aria-hidden="true"></i><span>飞行时间</span><em>FLIGHT TIME</em><span class="comp-kind" id="flightKind">真机</span></div>
+              <div class="computed-value"><span id="flightTime">--:--</span></div>
+              <div class="computed-formula">关车 − 开车</div>
+            </div>
+          </div>
+          <p class="computed-note" id="computedNote">填写开车与关车后即可计算飞行时间。</p>
+
+          <p class="form-error" id="formError" role="alert" hidden></p>
+          <div class="rollover-prompt" id="rolloverPrompt" role="group" aria-label="跨午夜顺延确认" hidden>
+            <div class="rollover-copy">
+              <p class="rollover-title">检测到时间跨到次日</p>
+              <p class="rollover-text" id="rolloverText"></p>
+            </div>
+            <div class="rollover-actions">
+              <button class="rollover-apply" type="button" id="rolloverApply">按次日顺延并保存</button>
+              <button class="rollover-dismiss" type="button" id="rolloverDismiss">修改时间</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="saveBtn">
+              <span id="saveBtnText">保存真机记录</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10H16M11 5L16 10L11 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn btn-ghost" type="button" id="formSecondary">清空</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="records-card v2-records" id="records" aria-labelledby="recordsTitle">
+        <div class="records-head">
+          <div>
+            <p class="kicker">FLIGHT LOG</p>
+            <h2 id="recordsTitle">飞行记录 <span class="count" id="recordsCount">5 条</span></h2>
+          </div>
+          <div class="records-meta">
+            <span class="demo-chip" id="demoChip" hidden>示例数据</span>
+            <span class="sort-note">最新在前</span>
+          </div>
+        </div>
+
+        <div class="records-list" id="recordsList" aria-live="polite"></div>
+
+        <div class="empty-state" id="recordsEmpty" hidden>
+          <div class="empty-art" aria-hidden="true">
+            <svg viewBox="0 0 180 76" fill="none">
+              <path d="M8 62 C 44 56, 72 42, 106 26" stroke="#173235" stroke-opacity="0.18" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2 7"/>
+              <circle cx="8" cy="62" r="3.4" fill="#EE6A3A"/>
+              <circle cx="106" cy="26" r="8" stroke="#173235" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="2 4"/>
+              <path d="M160 15 L136 26 L148 30 L152 43 Z" fill="#173235" fill-opacity="0.78"/>
+              <path d="M160 15 L148 30 L136 26 Z" fill="#EE6A3A" fill-opacity="0.7"/>
+            </svg>
+          </div>
+          <h3>还没有飞行记录</h3>
+          <p>填写开车与关车就能保存真机或模拟机记录；也可以补全起飞与落地，记录空中时间。</p>
+          <a class="btn btn-ghost" href="#new-log">填写第一条记录</a>
+          <a class="empty-demo-link" id="emptyDemoLink" href="?demo=1">或查看示例数据 →</a>
+        </div>
+      </section>
+    </div>
+
+    <section class="feedback-section" id="feedback" aria-labelledby="feedbackTitle">
+      <div class="feedback-card">
+        <div class="feedback-copy">
+          <p class="kicker kicker-light">YOUR FEEDBACK</p>
+          <h2 id="feedbackTitle">哪里不顺手，<br>告诉我们。</h2>
+          <p class="feedback-sub">功能建议、操作不顺、bug 或任何想法都可以写在这里。提交后会打开你的邮件应用，把反馈发给航迹作者；如果邮件应用没有打开，内容会自动复制，也可以点「打开 QQ 邮箱写信」粘贴发送。</p>
+          <p class="feedback-note"><span class="feedback-dot" aria-hidden="true"></span><span id="feedbackCount">本机已保存 0 条反馈副本</span><span class="feedback-note-sep">·</span><span>联系方式选填</span></p>
+        </div>
+        <form class="feedback-form" id="feedbackForm" novalidate data-feedback-endpoint="">
+          <label class="feedback-label" for="feedbackText">意见内容 <span class="opt-pill">必填</span></label>
+          <textarea class="feedback-textarea" id="feedbackText" name="feedbackText" rows="4" maxlength="1200" placeholder="例如：任意 168H 的选框还想…" aria-describedby="feedbackHint"></textarea>
+          <div class="feedback-meta-row">
+            <label class="feedback-label" for="feedbackContact">联系方式 <span class="feedback-opt">选填</span></label>
+            <input class="feedback-input" id="feedbackContact" name="feedbackContact" type="text" maxlength="120" placeholder="邮箱 / 微信 / 其他">
+          </div>
+          <div class="feedback-actions">
+            <p class="feedback-hint" id="feedbackHint"><span>提交后通过邮件发给航迹作者，收件邮箱不会在本页显示；不会公开展示。</span><span class="feedback-chars" id="feedbackChars">0 / 1200</span></p>
+            <button class="btn feedback-submit" type="submit" id="feedbackSubmit">提交反馈</button>
+          </div>
+          <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+          <p class="feedback-error" id="feedbackError" role="alert" hidden></p>
+          <div class="feedback-prepared" id="feedbackPrepared" hidden>
+            <p class="feedback-prepared-text">如邮件应用没有自动打开：可再次打开邮件，或复制内容后打开 QQ 邮箱写信粘贴发送。</p>
+            <div class="feedback-prepared-actions">
+              <button class="feedback-prepared-btn" type="button" id="feedbackMailBtn">再次打开邮件</button>
+              <button class="feedback-prepared-btn" type="button" id="feedbackCopyBtn">复制内容</button>
+              <button class="feedback-prepared-btn" type="button" id="feedbackQqBtn">打开 QQ 邮箱写信</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true"></span>
+        <span class="footer-name">航迹 <small>SKYLOG</small></span>
+        <span class="footer-motto">每一次起落，都算数。</span>
+      </div>
+      <div class="footer-meta">
+        <span id="tzLabel">本机时间</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="save-status" id="saveStatus"><i class="save-dot" aria-hidden="true"></i><span id="saveStatusText">数据保存在本机浏览器</span></span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>每 60 秒自动更新</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <a class="footer-link" href="#feedback">意见反馈</a>
+      </div>
+    </div>
+  </footer>
+
+  <aside class="dock" id="statsDock" aria-label="实时飞行统计" aria-hidden="true">
+    <span class="dock-live"><i class="live-dot" aria-hidden="true"></i>实时</span>
+    <span class="dock-item"><em>24H</em><b id="dock24">04:35</b></span>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <span class="dock-item"><em id="dock168Label">7 天</em><b id="dock168">08:20</b></span>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <span class="dock-item"><em>本月</em><b id="dockMonth">10:25</b></span>
+  </aside>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
+  <div class="chart-tip" id="chartTip" role="tooltip" aria-hidden="true"></div>
+
+  <dialog class="confirm-dialog" id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <div class="dialog-inner">
+      <span class="dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 7H19.5M9.5 7V4.8C9.5 4.2 9.9 3.8 10.5 3.8H13.5C14.1 3.8 14.5 4.2 14.5 4.8V7M7 7L7.7 18.2C7.75 19.2 8.55 20 9.55 20H14.45C15.45 20 16.25 19.2 16.3 18.2L17 7M10.2 10.7V16.2M13.8 10.7V16.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <p class="kicker">DELETE RECORD</p>
+      <h2 id="deleteDialogTitle">删除这条飞行记录？</h2>
+      <p class="dialog-text" id="deleteDialogText">删除后，这段飞行时间会立即从所有统计中移除。</p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" id="deleteCancel">取消</button>
+        <button class="btn btn-danger" type="button" id="deleteConfirm">删除记录</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/core/time.js"></script>
+  <script src="js/core/entry.js"></script>
+  <script src="js/core/calc.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/data/demo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
