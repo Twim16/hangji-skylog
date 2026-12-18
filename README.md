@@ -46,6 +46,7 @@
 
 ## 立即查看
 
+- **已发布（GitHub Pages 固定地址）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
 - 当前会话的本地预览地址：<http://127.0.0.1:4173/>（服务由预览会话启动；如果已停止，见下方“本地启动”）。
 - 带示例数据的预览：<http://127.0.0.1:4173/?demo=1>。
 - 也可以直接打开 `index.html`；为保证浏览器稳定保存数据，更推荐通过本地 HTTP 服务访问。
