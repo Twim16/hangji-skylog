@@ -52,7 +52,7 @@
 
 ## 立即查看
 
-- **已发布（GitHub Pages 固定地址）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
+- **已发布（GitHub Pages 固定地址，当前线上版本 v1.5.0）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
 - 本地预览：按下方“本地启动”启动后访问 <http://127.0.0.1:4173/>（本地服务不常驻；公网已部署）。
 - 带示例数据的预览：<http://127.0.0.1:4173/?demo=1>。
 - 也可以直接打开 `index.html`；为保证浏览器稳定保存数据，更推荐通过本地 HTTP 服务访问。
