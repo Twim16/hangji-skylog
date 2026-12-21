@@ -77,6 +77,7 @@
         <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>FLIGHT TIME JOURNAL <span class="eyebrow-slash">/</span> 飞行时间日志</p>
         <h1 id="pageTitle">每一次起落，<span class="hl">都算数</span><span class="period">。</span></h1>
         <p class="intro-sub">真机、模拟机分开记，飞行时间合并算<br>实时 24H、任意 24 / 168H、最近 7 天与本月都看得清真机与模拟机各占多少</p>
+        <p class="intro-disclaimer">帮助您计算飞行时间，具体还能飞多久请根据您自身法规限制计算。</p>
       </div>
       <aside class="intro-note" aria-label="滚动窗口说明">
         <svg class="note-route" viewBox="0 0 156 22" fill="none" aria-hidden="true">
@@ -578,6 +579,16 @@
         <span class="meta-sep" aria-hidden="true">·</span>
         <a class="footer-link" href="#feedback">意见反馈</a>
       </div>
+      <div class="footer-reward">
+        <button class="reward-link" type="button" id="rewardOpen" aria-haspopup="dialog" aria-controls="rewardDialog">
+          <span class="reward-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M10 16.4S4.5 13.1 3 10.2C1.7 7.6 3.2 4.8 6 4.8c1.5 0 2.7.8 4 2.2 1.3-1.4 2.5-2.2 4-2.2 2.8 0 4.3 2.8 3 5.4-1.5 2.9-7 6.2-7 6.2Z" fill="currentColor"/></svg>
+          </span>
+          <span class="reward-link-text">打赏作者</span>
+          <span class="reward-link-en" aria-hidden="true">SUPPORT</span>
+          <svg class="reward-link-arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7H11M7.5 3.5L11 7L7.5 10.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
     </div>
   </footer>
 
@@ -604,6 +615,59 @@
       <div class="dialog-actions">
         <button class="btn btn-ghost" type="button" id="deleteCancel">取消</button>
         <button class="btn btn-danger" type="button" id="deleteConfirm">删除记录</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="reward-dialog" id="rewardDialog" aria-labelledby="rewardTitle" aria-describedby="rewardIntro">
+    <div class="reward-inner">
+      <button class="reward-close" type="button" id="rewardClose" aria-label="关闭打赏作者窗口">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+
+      <div class="reward-head">
+        <p class="kicker reward-kicker"><span class="reward-kicker-dot" aria-hidden="true"></span>SUPPORT THE AUTHOR <span class="reward-kicker-slash">/</span> 打赏作者</p>
+        <h2 id="rewardTitle">飞行学员自行制作，<br><span>感谢您的使用。</span></h2>
+      </div>
+
+      <div class="reward-grid">
+        <div class="reward-story" id="rewardIntro">
+          <p>其实很久以前我就想做一个可以算时间的小程序，不论是自己还是教员，在飞行任务比较集中的时候，总是因为到底还能飞多久算得焦头烂额。也不乏真算错了时间，飞出限制的情况。</p>
+          <p>于是我试着做了这么一个小程序。制作不易，如果您用得顺心，愿意的话，希望可以给作者一点小小的鼓励。后续有问题我也会及时改进。</p>
+          <p class="reward-wish">希望这个程序能帮到大家。</p>
+        </div>
+
+        <div class="reward-pay" aria-label="微信打赏">
+          <div class="reward-pay-top">
+            <span class="reward-pay-kicker">WECHAT · THANK YOU</span>
+            <span class="reward-pay-heart" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M10 16.4S4.5 13.1 3 10.2C1.7 7.6 3.2 4.8 6 4.8c1.5 0 2.7.8 4 2.2 1.3-1.4 2.5-2.2 4-2.2 2.8 0 4.3 2.8 3 5.4-1.5 2.9-7 6.2-7 6.2Z" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <p class="reward-pay-title">微信赞赏码</p>
+          <div class="reward-amounts" id="rewardAmounts" role="group" aria-label="选择打赏金额">
+            <button class="reward-amount" type="button" data-amount="1" aria-pressed="false">¥1</button>
+            <button class="reward-amount is-active" type="button" data-amount="5" aria-pressed="true">¥5</button>
+            <button class="reward-amount" type="button" data-amount="10" aria-pressed="false">¥10</button>
+            <button class="reward-amount" type="button" data-amount="20" aria-pressed="false">¥20</button>
+          </div>
+          <div class="reward-qr-frame">
+            <img class="reward-qr" id="rewardQr" src="assets/wechat-reward.png" alt="作者的微信赞赏码" width="220" height="220" decoding="async" hidden>
+            <div class="reward-qr-fallback" id="rewardQrFallback" hidden>
+              <span class="reward-qr-fallback-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 19.2S5.2 15.2 3.4 11.7C1.8 8.5 3.6 5.1 7 5.1c1.8 0 3.3 1 5 2.8 1.7-1.8 3.2-2.8 5-2.8 3.4 0 5.2 3.4 3.6 6.6-1.8 3.5-8.6 7.5-8.6 7.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </span>
+              <b>微信赞赏码</b>
+              <span>待作者配置</span>
+            </div>
+          </div>
+          <p class="reward-pay-note" id="rewardPayNote" aria-live="polite">选择金额后扫码支持；配置赞赏码后即可使用。</p>
+          <p class="reward-pay-foot">长按识别二维码，或使用微信扫一扫</p>
+        </div>
+      </div>
+
+      <div class="reward-foot">
+        <button class="btn btn-ghost reward-done" type="button" id="rewardDone">继续使用</button>
       </div>
     </div>
   </dialog>

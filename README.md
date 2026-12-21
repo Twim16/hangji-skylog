@@ -8,6 +8,8 @@
 - **最近 7 天卡片**：默认显示 `7 个日历日`，小标题、标签、柱状图、悬停明细、tooltip 与 Dock 同步；需要滚动窗口时再点 `连续 168H`。跨午夜记录需要显式确认次日顺延，不会被静默改期。
 - **本月卡片**：今天始终带黑色圆环；悬停 / 点按展开**整月逐日飞行日历**（按日期显示数字，真机橙色、模拟机蓝色、混合双色，黑圈标出今天）。
 - **校验规则**：同一用户的真机与模拟机记录不能重叠（首尾相接允许）；编辑时排除自己。关车早于落地 / 开车会明确报错；确属跨午夜时可点击「按次日顺延并保存」，「按次日」只会在用户确认后发生。
+- **合规提醒**：标题下第三行以大一号加粗字显示「帮助您计算飞行时间，具体还能飞多久请根据您自身法规限制计算。」，带橙色竖线强调。
+- **打赏作者**：页脚最底部有可见的「打赏作者」胶囊入口；弹窗包含作者寄语、1 / 5 / 10 / 20 元金额选择与微信赞赏码，已接入作者的微信赞赏码图片，可扫码支持。
 - 橙色 = 真机，靛蓝 / 蓝色 = 模拟机，青色只用于空中时间辅助数字。
 - 24H 时间轴、7 天明细、5 天 / 8 天视图、月历、记录列表与 tooltip 都显示类型与拆分。
 - 页面底部是**意见反馈**栏：提交后自动准备一封发给航迹作者的邮件（尝试打开本机邮件应用、复制内容，并提供「再次打开邮件 / 复制内容 / 打开 QQ 邮箱写信」），同时在本机保留一份反馈副本；收件邮箱不在页面、README 或预览图中显示；页头导航任意时刻只高亮一个栏目。
@@ -42,24 +44,35 @@
 
 ![反馈邮件草稿与兜底入口](preview/feedback-prepared.png)
 
+打赏作者与微信赞赏码弹窗：
+
+![打赏作者弹窗](preview/reward.png)
+
 ---
 
 ## 立即查看
 
 - **已发布（GitHub Pages 固定地址）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
-- 当前会话的本地预览地址：<http://127.0.0.1:4173/>（服务由预览会话启动；如果已停止，见下方“本地启动”）。
+- 本地预览：按下方“本地启动”启动后访问 <http://127.0.0.1:4173/>（本地服务不常驻；公网已部署）。
 - 带示例数据的预览：<http://127.0.0.1:4173/?demo=1>。
 - 也可以直接打开 `index.html`；为保证浏览器稳定保存数据，更推荐通过本地 HTTP 服务访问。
+- 迁移/备份、配置模板、环境变量与打包说明见 **[PORTABLE.md](PORTABLE.md)**；环境变量模板见 [`.env.example`](.env.example)。
 
 ### 本地启动（任选其一）
 
 ```powershell
 # 在 skylog 目录下
+# 推荐：Node 18+，零依赖；默认 127.0.0.1:4173
+node scripts/serve.mjs
+# 或：npm start
+# 换端口：node scripts/serve.mjs --port 4174
+
+# 备选：Python 3
 python -m http.server 4173 --bind 127.0.0.1
 # 或任何静态文件服务器 / 直接部署到静态托管
 ```
 
-然后访问 <http://127.0.0.1:4173/>。
+然后访问 <http://127.0.0.1:4173/>。`scripts/serve.mjs` 不会把 `tools/`、`deploy-state.json`、`.env*` 或 `preview/_*` 暴露到本地预览。
 
 ### 预览图重新生成
 
@@ -93,9 +106,12 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 # 顺序校验 + 按次日顺延确认；反馈提交后的邮件草稿 / 兜底入口
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/form-rollover.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/form-rollover.js
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/feedback-prepared.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-prepared.js
+
+# 打赏作者弹窗（使用 assets/wechat-reward.png 中的微信赞赏码）
+node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/reward.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/reward.js
 ```
 
-`?demo=1` 使用内存中的示例数据（刷新即重置），不会写入真实档案；`?demo=1&prefill=0` 可让示例模式的表单保持空白。示例表单预填的是**明天的计划航班**，因此不会与示例库中今天的记录重叠。`package.json` 也提供 `capture:desktop` / `capture:mobile` / `capture:week` / `capture:week-calendar` / `capture:month` / `capture:rules` / `capture:any` / `capture:calendar` / `capture:any168` / `capture:any168-calendar` / `capture:feedback` / `capture:feedback-prepared` 快捷命令（需先启动本地服务）。
+`?demo=1` 使用内存中的示例数据（刷新即重置），不会写入真实档案；`?demo=1&prefill=0` 可让示例模式的表单保持空白。示例表单预填的是**明天的计划航班**，因此不会与示例库中今天的记录重叠。`package.json` 也提供 `capture:desktop` / `capture:mobile` / `capture:week` / `capture:week-calendar` / `capture:month` / `capture:rules` / `capture:any` / `capture:calendar` / `capture:any168` / `capture:any168-calendar` / `capture:feedback` / `capture:feedback-prepared` / `capture:reward` 快捷命令（需先启动本地服务）。
 
 ### 发布到 GitHub Pages
 
@@ -292,7 +308,17 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 - 反馈内容不会公开展示；联系方式与内容只在本机副本和最终发出的邮件中（或发送到你配置的 endpoint）。
 - 自动发送需要一个在用户网络下可达的表单后端 / 邮件 API；GitHub Pages 本身不能发信。换收件邮箱只需修改 `FEEDBACK_EMAIL`（或同时换 endpoint）；改成带表单 ID 的后端可以彻底隐藏收件地址。
 
-### 6. 数据存储
+### 6. 打赏作者
+
+- **入口**：页脚最底部居中显示「打赏作者」胶囊按钮（爱心图标 + `打赏作者` + `SUPPORT` + 箭头，13px / 600，手机 40px 高），不是页脚元信息的小字；滚到页脚时悬浮 Dock 自动收起，避免遮挡入口。
+- **弹窗**：点击后打开原生 `<dialog>`，包含作者寄语（原文：「飞行学员自行制作，感谢您的使用。」「其实很久以前我就想做一个可以算时间的小程序…」「于是我试着做了这么一个小程序…」「希望这个程序能帮到大家。」；只把「算的 / 用的」修正为「算得 / 用得」）、金额选择 **¥1 / ¥5 / ¥10 / ¥20**（默认选中 ¥5，`aria-pressed` 同步）和微信赞赏码。
+- **支付方式**：使用作者的**微信赞赏码**（`assets/wechat-reward.png`，从微信保存的赞赏码图片裁出二维码与点赞徽章，去掉了外层的昵称/引导语文案）。纯静态页面没有微信支付接口，流程是：访客在弹窗选金额 → 扫描 / 长按识别二维码 → 在微信赞赏页选择或输入对应金额付款；钱直接进作者微信，不经过网站服务器，不需要 API Key。建议在微信赞赏码里预设 1 / 5 / 10 / 20 元档位，与弹窗按钮对应。
+- **兜底**：若 `assets/wechat-reward.png` 缺失，二维码区域会显示设计好的「微信赞赏码 · 待作者配置」占位，付款说明同步切换为待配置状态；图片加载成功则自动显示二维码。图片使用原生 `alt`，并为金额组、标题、关闭按钮提供无障碍标签。
+- **关闭**：右上角 ×、底部「继续使用」、点击背景、Esc 都可关闭；关闭后焦点回到页脚「打赏作者」。
+- **隐私**：二维码会公开显示在页面上，可能包含微信昵称/头像信息；当前裁图已去掉外层的昵称与赞赏引导语，仅保留二维码主体和中间的微信头像。更换赞赏码时只需替换 `assets/wechat-reward.png` 并重新生成 `preview/reward.png`。
+- **测试**：`tests/e2e-v5.in-page.js` 16 项，覆盖第三行提醒文案/字号字重、页脚入口可见性、Dock 不遮挡、弹窗打开、完整寄语、金额联动、二维码加载与占位、无障碍标签、×/继续使用/背景关闭与焦点回归。
+
+### 7. 数据存储
 
 - 当前版本是**单机本地档案**：数据保存在当前浏览器的 `localStorage`，不发送到任何服务器，也没有账号体系。
 - 同一浏览器、同一地址（同源）下刷新/重启浏览器后数据仍在；V4 E2E 用同源 iframe 模拟一次全新页面加载，验证表单保存的记录在重新打开后仍能读回、渲染并参与统计。清除站点数据、换浏览器 / 设备、或换域名（包括换临时隧道子域名）后不会自动同步。
@@ -352,8 +378,13 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 
 ```text
 skylog/
-├─ .gitignore               发布时排除工具/部署状态/临时文件
+├─ .gitignore               发布时排除工具/部署状态/真实 .env/临时文件
+├─ .env.example             环境变量模板（说明用途，不自动加载）
 ├─ .nojekyll                关闭 GitHub Pages 的 Jekyll 处理
+├─ PORTABLE.md              可迁移/配置/备份/压缩包说明
+├─ assets/
+│  ├─ favicon.svg            站点图标
+│  └─ wechat-reward.png      微信赞赏码（打赏弹窗，裁去外层昵称/引导语）
 ├─ index.html               页面骨架与文案（三态模式切换、任意窗口、双模式 168H、本月月历详情、反馈栏）
 ├─ css/
 │  ├─ tokens.css            设计变量（颜色、字体、圆角、阴影、布局尺寸）
@@ -369,6 +400,8 @@ skylog/
 │  │  └─ store.js           本地存储适配器、记录校验、订阅、内存回退（UMD）
 │  ├─ data/demo.js          相对“此刻”生成的真机+模拟机示例数据与示例表单
 │  └─ app.js                页面控制器：时钟、三态任意窗口、双模式 168H、本月月历、重叠/顺序校验、表单、记录、tooltip、导航意图、反馈、滚动联动
+├─ db/
+│  └─ README.md             无服务端数据库的说明，以及 localStorage 备份入口
 ├─ tests/
 │  ├─ time.test.js          时间解析、日期校验、格式化、日历边界
 │  ├─ entry.test.js         真机/模拟机录入、成对校验、默认今天、严格顺序、确认式跨午夜、显式日期
@@ -380,9 +413,11 @@ skylog/
 │  ├─ e2e-week.in-page.js   连续 168H 悬停明细、tooltip、跨桶裁剪（38 项）
 │  ├─ e2e-v2.in-page.js     类型录入、拆分、任意 24H 全链路（96 项）
 │  ├─ e2e-v3.in-page.js     导航单高亮、默认日历日与滚动 168H、任意 168H、分钟微调、反馈（65 项）
-│  └─ e2e-v4.in-page.js     重叠 / 顺序校验、本月逐日日历、今天黑圈、文案 / 图标、刷新持久化（28 项）
+│  ├─ e2e-v4.in-page.js     重叠 / 顺序校验、本月逐日日历、今天黑圈、文案 / 图标、刷新持久化（28 项）
+│  └─ e2e-v5.in-page.js     第三行合规提醒、打赏入口/弹窗、金额选择、赞赏码、关闭与焦点（16 项）
 ├─ scripts/
 │  ├─ capture.mjs           基于 CDP 的无头 Chrome 截图 / 页面评测工具
+│  ├─ serve.mjs             零依赖 Node 本地预览服务器（npm start）
 │  ├─ publish-github.mjs    GitHub Pages 一键发布/更新脚本
 │  └─ previews/
 │     ├─ fixture.js                            预览专用多日示例数据（仅演示模式内存 store）
@@ -391,7 +426,8 @@ skylog/
 │     ├─ week-rolling.js / week-calendar.js    连续 168H / 7 个日历日明细预览
 │     ├─ month-detail.js                      本月逐日飞行日历预览
 │     ├─ form-rollover.js                      顺序校验与按次日顺延确认预览
-│     └─ feedback.js / feedback-prepared.js    底部反馈栏 / 邮件草稿兜底预览
+│     ├─ feedback.js / feedback-prepared.js    底部反馈栏 / 邮件草稿兜底预览
+│     └─ reward.js                             打赏弹窗预览
 ├─ design/v2/               V2 设计原型（index.html、mock CSS/JS、form-board、README）
 ├─ preview/
 │  ├─ desktop.png / mobile.png
@@ -400,8 +436,9 @@ skylog/
 │  ├─ any-168h-eight-days.png / any-168h-calendar.png
 │  ├─ feedback.png / feedback-prepared.png
 │  ├─ month-detail.png / form-rollover.png
+│  ├─ reward.png
 │  └─ v2/                   设计阶段预览（保留作对照）
-└─ package.json             版本 1.4.0 与截图脚本
+└─ package.json             版本 1.5.0、Node 18+、启动/测试/截图/发布脚本
 ```
 
 ### 数据流
@@ -480,8 +517,9 @@ node tests/run-all.js
 | `tests/e2e-v2.in-page.js` | 96 | 真机 / 模拟机录入、成对校验、全站拆分、任意 24H 月历 / 五天 / 拖动 / 键盘 / 未来计划 / tooltip、选框区间高亮 |
 | `tests/e2e-v3.in-page.js` | 65 | 导航单高亮、默认 7 个日历日与连续 168H 双模式、任意 168H 八天视图、1 分钟微调 / Shift / PageUp / Home / End、反馈邮件草稿与本机副本、收件地址隐私 |
 | `tests/e2e-v4.in-page.js` | 28 | 真机 / 模拟机时间重叠、编辑排除自己、顺序校验与确认式顺延、本月逐日日历与今天黑圈、文案 / 图标、刷新后记录仍在 |
+| `tests/e2e-v5.in-page.js` | 16 | 第三行合规提醒的字号/加粗、页脚打赏入口、Dock 避让、弹窗寄语、金额 1/5/10/20 联动、微信赞赏码加载、无障碍标签、×/继续使用/背景关闭与焦点回归 |
 
-合计 **77 + 38 + 96 + 65 + 28 = 304 项 E2E**，加上 66 项单元测试共 **370 项**；全部通过。
+合计 **77 + 38 + 96 + 65 + 28 + 16 = 320 项 E2E**，加上 66 项单元测试共 **386 项**；全部通过。
 
 ```powershell
 # 先启动本地服务（见上），并确保 Chrome 路径可用
@@ -490,9 +528,10 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html" --out preview/_v2-e2e.png --width 1440 --height 1000 --dpr 1 --profile preview/_v2-e2e-profile --eval-file tests/e2e-v2.in-page.js
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html" --out preview/_v3-e2e.png --width 1440 --height 1000 --dpr 1 --profile preview/_v3-e2e-profile --eval-file tests/e2e-v3.in-page.js
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html" --out preview/_v4-e2e.png --width 1440 --height 1000 --dpr 1 --profile preview/_v4-e2e-profile --eval-file tests/e2e-v4.in-page.js
+node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/_v5-e2e.png --width 1440 --height 1000 --dpr 1 --profile preview/_v5-e2e-profile --eval-file tests/e2e-v5.in-page.js
 ```
 
-V2 / V3 / V4 与核心测试把“现在”冻结或使用相对时间，保证任意运行时刻都可重复；测试使用独立临时浏览器配置。V4 还会用同源 iframe 模拟一次全新页面加载，验证 localStorage 里的记录能在重新打开后读回。测试后可删除 `preview/_*` 临时产物。
+V2 / V3 / V4 / V5 与核心测试把“现在”冻结或使用相对时间，保证任意运行时刻都可重复；测试使用独立临时浏览器配置。V4 还会用同源 iframe 模拟一次全新页面加载，验证 localStorage 里的记录能在重新打开后读回；V5 检查真实微信赞赏码已加载（`rewardQr.naturalWidth > 0`）。测试后可删除 `preview/_*` 临时产物。
 
 ### 手工 / 工具验证记录
 
@@ -507,6 +546,8 @@ V2 / V3 / V4 与核心测试把“现在”冻结或使用相对时间，保证�
 - 本月卡片：今天带飞行时黑色圆环仍在彩色段之上；悬停 / 点按展开整月日历，日期 1–31、真机 / 模拟机 / 混合色、今天黑圈、未来虚线均与引擎一致；移出 / 外部点击 / Esc 收起。
 - 刷新持久化：通过表单保存一条记录后，在全新同源 iframe 中重新加载页面，记录列表、计数与统计仍能读回；另用同一浏览器 profile 完整退出并重新启动无头 Chrome 复测，记录 ID、列表行、计数（1 条）、24H 统计（01:00）与页脚状态「数据保存在本机浏览器 · 刷新后仍在」均保留。
 - 反馈：提交后生成本机副本与 mailto 草稿，正文含内容 / 联系方式 / 提交时间；QQ 邮箱写信与复制按钮可用；页面 / DOM / README / 预览图不显示收件地址（V3 断言页面与 DOM），地址仅保留在 `FEEDBACK_EMAIL` 源码与点击后生成的邮件目标中；空白输入不算提交。
+- 第三行合规提醒：桌面 1440 渲染检查字号 16px / 600，手机 390 / 360 为 14px / 600，橙色竖线对齐；无横向溢出。
+- 打赏作者：桌面 1440 / 手机 390 / 360 检查页脚胶囊、弹窗单列切换、金额选择、赞赏码扫码区；滚到页脚时 Dock 隐藏、按钮完整可见；弹窗由 × / 继续使用 / 背景 / Esc 关闭，焦点回到入口；真实微信赞赏码已裁切并验证加载（`assets/wechat-reward.png`，528×528）。
 - 7 天明细悬浮层、tooltip、跨桶裁剪、共享 tooltip 仍通过既有 E2E；默认模式改为 7 个日历日后，原有连续 168H 用例显式切换后再验证。
 - 移动端仿真（430px、`hover: none`）：点按卡片展开 / 收起；任意模式 8 天视图、选框、微调按钮与底部反馈栏可用。
 
@@ -643,6 +684,7 @@ V2 / V3 / V4 与核心测试把“现在”冻结或使用相对时间，保证�
 
 ## 版本记录
 
+- **v1.5 · 2026-12-21**：标题下新增第三行合规提醒（桌面 16px / 600、手机 14px，橙色竖线）；页脚最底部新增「打赏作者」胶囊入口与微信赞赏弹窗（原生 dialog、作者寄语、¥1/¥5/¥10/¥20 金额选择、默认 ¥5、微信赞赏码加载与占位兜底、×/继续使用/背景/Esc 关闭与焦点回归）；接入裁剪后的微信赞赏码 `assets/wechat-reward.png`（去掉外层昵称与引导语，仅保留二维码与中心头像）；滚到页脚时隐藏悬浮 Dock，避免遮挡打赏入口；文案将「算的 / 用的」修正为「算得 / 用得」；新增 V5 E2E 16 项；单元测试 66 项，E2E 77 + 38 + 96 + 65 + 28 + 16 = 320 项，共 386 项全部通过。
 - **v1.4 · 2026-12-18**：新增时间规则：真机 / 模拟机记录按 `[开车, 关车]` 互斥（首尾相接允许，编辑排除自己），冲突时实时提示并阻止保存；事件顺序默认严格校验，关车早于落地 / 开车明确报错，确属跨午夜时通过「按次日顺延并保存」确认（不再静默顺延），显式日期不改动；最近 7 天卡片默认改为 `7 个日历日`（`连续 168H` 为次选，标题随模式显示「最近 7 个日历日 / 最近连续 168H」，偏好迁移到 `skylog.prefs.v2`）；本月卡片今天黑圈覆盖彩色段，悬停 / 点按展开整月逐日飞行日历（日期数字、真机 / 模拟机 / 混合色、今天黑圈、未来虚线）；任意窗口模式下的「选框区间」升格为高亮信息条（橙色标签 + 加粗放大区间值），拖动时更容易确认当前窗口；标题下小字按要求分两行、去掉分号和句末句号；真机时间图标改为正向飞机；反馈收件地址不再显示在页面、DOM、README 与预览图中（改成点击时生成的邮件按钮，QQ 邮箱写信也会自动复制正文；mailto 方案下地址仍在 `FEEDBACK_EMAIL` 源码与邮件目标中，需后端才能彻底隐藏）；示例表单改为预填明天计划航班以免与示例库重叠；新增 V4 E2E 验证刷新后 localStorage 记录仍在。单元测试 66 项，E2E 77 + 38 + 96 + 65 + 28 项，共 370 项全部通过。
 - **v1.3 · 2026-12-17**：页头导航改为单栏目高亮（点击意图优先，表单 / 记录并排不再同时高亮）；24H 主卡新增第三态「任意 168H」（月历选起始日、8 天视图、7/8 宽 168H 选框、未来计划完整计入）；任意 24H / 任意 168H 选框改为 1 分钟吸附，新增 `−15m / −1m / +1m / +15m` 点按 / 长按微调与分钟级键盘（Shift 15m、PageUp/PageDown 1h、Home/End），ARIA 改用分钟；最近 7 天卡片新增「连续 168H / 7 个日历日」双查看方式（自然日分桶、今天截至当前、明细 / 柱状图 / tooltip / Dock / 持久化）；页面底部新增意见反馈栏（校验、字数、本地队列、可配置 POST endpoint、失败回退）；计算引擎新增 7 个日历日分桶；单元测试 62 项，E2E 76 + 38 + 95 + 61 项全部通过；README 增补登录 / 多设备同步规划。
 - **v1.2 · 2026-12-17**：真机 / 模拟机双类型录入与颜色体系；真机可选成对空中时间、仅开关车记录；模拟机只记录开关车；全站统计、图表、明细、记录、月历与 tooltip 真机 / 模拟机拆分；24H 主卡新增「实时 24H | 任意 24H」切换、月历选日、±2 天五天视图、可拖动 / 键盘操作的 24H 选框与未来计划口径；新增 HOW TO READ 图例卡；数据 Schema v2 并兼容旧记录；单元测试 60 项、E2E 76 + 38 + 95 项；V2 设计落地到生产页面。

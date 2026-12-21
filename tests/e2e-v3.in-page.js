@@ -221,9 +221,12 @@
     // ==================================================================
     // 4. Header nav: single active item and click intent
     // ==================================================================
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     document.documentElement.style.scrollBehavior = 'auto';
     window.scrollTo(0, 0);
-    await sleep(300);
+    await sleep(450);
     check('nav starts with only overview active', activeNavs().join(',') === 'overview' && qa('.nav-link[aria-current="true"]').length === 1, activeNavs());
     window.scrollTo(0, q('#new-log').offsetTop - 180);
     await sleep(350);

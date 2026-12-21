@@ -181,9 +181,18 @@
     deleteDialogText: byId('deleteDialogText'),
     deleteCancel: byId('deleteCancel'),
     deleteConfirm: byId('deleteConfirm'),
+    rewardOpen: byId('rewardOpen'),
+    rewardDialog: byId('rewardDialog'),
+    rewardClose: byId('rewardClose'),
+    rewardDone: byId('rewardDone'),
+    rewardQr: byId('rewardQr'),
+    rewardQrFallback: byId('rewardQrFallback'),
+    rewardPayNote: byId('rewardPayNote'),
+    rewardAmountBtns: Array.prototype.slice.call(document.querySelectorAll('#rewardAmounts [data-amount]')),
     toastRegion: byId('toastRegion'),
     chartTip: byId('chartTip'),
     statsDock: byId('statsDock'),
+    siteFooter: document.querySelector('.site-footer'),
     dock24: byId('dock24'),
     dock168: byId('dock168'),
     dock168Label: byId('dock168Label'),
@@ -238,6 +247,8 @@
   var highlightId = null;
   var lastMinute = -1;
   var pendingDeleteId = null;
+  var selectedRewardAmount = 5;
+  var rewardQrReady = false;
   var toastTimer = null;
   var toastRemoveTimer = null;
   var scrollRaf = null;
@@ -2978,6 +2989,84 @@
     if (dom.deleteDialog.open) dom.deleteDialog.close();
   }
 
+  /* ---------- Reward / support dialog ---------- */
+
+  function updateRewardAmountUI() {
+    dom.rewardAmountBtns.forEach(function (button) {
+      var amount = Number(button.getAttribute('data-amount'));
+      var active = amount === selectedRewardAmount;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (!dom.rewardPayNote) return;
+    dom.rewardPayNote.textContent = rewardQrReady
+      ? '已选 ¥' +
+        selectedRewardAmount +
+        ' · 请扫码支持，并在微信中确认或输入 ¥' +
+        selectedRewardAmount +
+        '。'
+      : '已选 ¥' +
+        selectedRewardAmount +
+        ' · 微信赞赏码待作者配置；配置完成后即可扫码支持。';
+  }
+
+  function syncRewardQr() {
+    var image = dom.rewardQr;
+    var ready = Boolean(image && image.complete && image.naturalWidth > 0);
+    rewardQrReady = ready;
+    if (image) image.hidden = !ready;
+    if (dom.rewardQrFallback) dom.rewardQrFallback.hidden = ready;
+    updateRewardAmountUI();
+  }
+
+  function openRewardDialog() {
+    if (!dom.rewardDialog) return;
+    syncRewardQr();
+    if (typeof dom.rewardDialog.showModal === 'function') {
+      if (!dom.rewardDialog.open) dom.rewardDialog.showModal();
+    } else if (dom.rewardDialog.setAttribute) {
+      dom.rewardDialog.setAttribute('open', '');
+    }
+  }
+
+  function closeRewardDialog() {
+    if (dom.rewardDialog && dom.rewardDialog.open) dom.rewardDialog.close();
+  }
+
+  function bindReward() {
+    if (dom.rewardOpen) dom.rewardOpen.addEventListener('click', openRewardDialog);
+    if (dom.rewardClose) dom.rewardClose.addEventListener('click', closeRewardDialog);
+    if (dom.rewardDone) dom.rewardDone.addEventListener('click', closeRewardDialog);
+    dom.rewardAmountBtns.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var amount = Number(button.getAttribute('data-amount'));
+        if (!Number.isFinite(amount)) return;
+        selectedRewardAmount = amount;
+        updateRewardAmountUI();
+      });
+    });
+    if (dom.rewardQr) {
+      dom.rewardQr.addEventListener('load', syncRewardQr);
+      dom.rewardQr.addEventListener('error', syncRewardQr);
+      syncRewardQr();
+    } else {
+      updateRewardAmountUI();
+    }
+    if (dom.rewardDialog) {
+      dom.rewardDialog.addEventListener('click', function (event) {
+        if (event.target === dom.rewardDialog) closeRewardDialog();
+      });
+      dom.rewardDialog.addEventListener('close', function () {
+        if (!dom.rewardOpen) return;
+        try {
+          dom.rewardOpen.focus();
+        } catch (err) {
+          // Focus restoration is a progressive enhancement.
+        }
+      });
+    }
+  }
+
   /* ---------- Scroll-linked UI ---------- */
 
   function updateScrollUI() {
@@ -2987,7 +3076,12 @@
       // Show the live dock once the big 24h figure has scrolled up behind the
       // header, so the key number never disappears while reading the log.
       var valueRect = dom.heroValueRow.getBoundingClientRect();
-      var showDock = valueRect.bottom < 160 && window.scrollY > 8;
+      // The footer already carries the page's closing actions; hide the
+      // floating dock once the footer comes into view so it never covers the
+      // reward link.
+      var footerRect = dom.siteFooter ? dom.siteFooter.getBoundingClientRect() : null;
+      var footerInView = Boolean(footerRect && footerRect.top < window.innerHeight - 80);
+      var showDock = valueRect.bottom < 160 && window.scrollY > 8 && !footerInView;
       dom.statsDock.classList.toggle('is-visible', showDock);
       dom.statsDock.setAttribute('aria-hidden', showDock ? 'false' : 'true');
       document.body.classList.toggle('has-dock', showDock);
@@ -3467,6 +3561,7 @@
     bindFormTypeTabs();
     bindNavIntent();
     bindFeedback();
+    bindReward();
 
     store.subscribe(function (event) {
       records = event.records;

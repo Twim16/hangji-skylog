@@ -5,5 +5,11 @@ node_modules/
 dist/
 *.log
 
+# Real environment / secrets (templates are tracked)
+.env
+.env.*
+!.env.example
+.venv/
+
 # Local test/capture artifacts
 preview/_*

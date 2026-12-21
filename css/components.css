@@ -2155,6 +2155,413 @@
 }
 
 /* ============================================================
+   Reward / support dialog
+   ============================================================ */
+
+.reward-dialog {
+  width: min(720px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #fffdf9 0%, #f9f4ea 100%);
+  color: var(--ink);
+  box-shadow: 0 44px 100px -34px rgba(13, 36, 38, 0.58);
+  overflow-y: auto;
+}
+
+.reward-dialog::backdrop {
+  background: rgba(13, 36, 38, 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.reward-inner {
+  position: relative;
+  padding: 28px 30px 22px;
+  background:
+    radial-gradient(280px 180px at 100% 0%, rgba(246, 213, 193, 0.52) 0%, rgba(246, 213, 193, 0) 72%),
+    radial-gradient(260px 190px at 0% 100%, rgba(207, 225, 220, 0.42) 0%, rgba(207, 225, 220, 0) 72%);
+}
+
+.reward-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(20, 46, 48, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 253, 249, 0.72);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease-soft), background 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), transform 0.2s var(--ease-out);
+}
+
+.reward-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.reward-close:hover {
+  color: var(--ink);
+  border-color: rgba(20, 46, 48, 0.22);
+  background: #fffdf8;
+  transform: rotate(4deg);
+}
+
+.reward-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.reward-head {
+  padding-right: 42px;
+}
+
+.reward-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 8.5px;
+  line-height: 1.6;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.reward-kicker-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(238, 106, 58, 0.12);
+}
+
+.reward-kicker-slash {
+  opacity: 0.42;
+}
+
+.reward-head h2 {
+  margin-top: 9px;
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+}
+
+.reward-head h2 span {
+  color: var(--accent-deep);
+}
+
+.reward-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(228px, 0.88fr);
+  align-items: start;
+  gap: 26px;
+  margin-top: 17px;
+}
+
+.reward-story {
+  padding-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+.reward-story p {
+  margin: 0;
+}
+
+.reward-story p + p {
+  margin-top: 11px;
+}
+
+.reward-wish {
+  margin-top: 15px !important;
+  padding-left: 11px;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--accent-deep);
+}
+
+.reward-pay {
+  padding: 15px 15px 13px;
+  border: 1px solid rgba(238, 106, 58, 0.16);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffefa 0%, #fff7ed 100%);
+  box-shadow: 0 20px 34px -28px rgba(20, 46, 48, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  text-align: center;
+}
+
+.reward-pay-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reward-pay-kicker {
+  font-family: var(--font-num);
+  font-size: 7.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--accent-deep);
+}
+
+.reward-pay-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.reward-pay-heart svg {
+  width: 12px;
+  height: 12px;
+}
+
+.reward-pay-title {
+  margin-top: 1px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.reward-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.reward-amount {
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(20, 46, 48, 0.12);
+  border-radius: 11px;
+  background: #fffdf9;
+  color: var(--ink-soft);
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s var(--ease-soft), background 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), transform 0.15s var(--ease-out), box-shadow 0.2s var(--ease-soft);
+}
+
+.reward-amount:hover {
+  border-color: rgba(238, 106, 58, 0.42);
+  color: var(--accent-deep);
+}
+
+.reward-amount:active {
+  transform: translateY(1px);
+}
+
+.reward-amount.is-active {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, #f58b5e 0%, #ee6a3a 100%);
+  color: #fffaf3;
+  box-shadow: 0 9px 16px -11px rgba(238, 106, 58, 0.9);
+}
+
+.reward-amount:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.reward-qr-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(206px, 100%);
+  aspect-ratio: 1 / 1;
+  margin: 12px auto 0;
+  padding: 9px;
+  border: 1px solid rgba(20, 46, 48, 0.08);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 28px -22px rgba(20, 46, 48, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.reward-qr {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.reward-qr-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  border: 1px dashed rgba(238, 106, 58, 0.36);
+  border-radius: 11px;
+  background:
+    radial-gradient(120px 80px at 50% 30%, rgba(246, 213, 193, 0.6) 0%, rgba(246, 213, 193, 0) 75%),
+    #fffaf3;
+  color: var(--accent-deep);
+}
+
+.reward-qr-fallback-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+
+.reward-qr-fallback-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.reward-qr-fallback b {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.reward-qr-fallback > span:last-child {
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.reward-pay-note {
+  min-height: 30px;
+  margin-top: 9px;
+  font-size: 9.5px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.reward-pay-foot {
+  margin-top: 2px;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--muted-soft);
+}
+
+.reward-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.reward-done {
+  height: 38px;
+  min-width: 112px;
+  padding: 0 22px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 700px) {
+  .reward-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    border-radius: 22px;
+  }
+
+  .reward-inner {
+    padding: 22px 18px 16px;
+  }
+
+  .reward-close {
+    top: 12px;
+    right: 12px;
+  }
+
+  .reward-head {
+    padding-right: 34px;
+  }
+
+  .reward-head h2 {
+    font-size: 22px;
+  }
+
+  .reward-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 14px;
+  }
+
+  .reward-story {
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .reward-wish {
+    font-size: 16px;
+  }
+
+  .reward-pay {
+    padding: 13px 12px 11px;
+  }
+
+  .reward-qr-frame {
+    width: min(190px, 100%);
+  }
+
+  .reward-amount {
+    height: 40px;
+  }
+
+  .reward-foot {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .reward-inner {
+    padding: 20px 14px 14px;
+  }
+
+  .reward-head h2 {
+    font-size: 20px;
+  }
+
+  .reward-story {
+    font-size: 11.5px;
+  }
+
+  .reward-qr-frame {
+    width: 176px;
+  }
+}
+
+/* ============================================================
    Responsive component adjustments
    ============================================================ */
 
