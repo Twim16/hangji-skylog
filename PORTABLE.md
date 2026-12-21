@@ -1,6 +1,6 @@
 # 航迹 SkyLog · 可迁移项目说明
 
-> 项目版本：**1.5.0** · 快照整理日期：2026-12-21
+> 项目版本：**1.5.0** · 快照整理日期：2026-12-22
 >
 > 线上固定地址：<https://twim16.github.io/hangji-skylog/>
 > GitHub 仓库：<https://github.com/Twim16/hangji-skylog>
@@ -251,7 +251,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 ### 7.1 当前状态
 
 - 网站**已经部署**到 GitHub Pages（固定 HTTPS 地址）：<https://twim16.github.io/hangji-skylog/>。
-- 线上版本对应 1.5.0（发布后更新）；GitHub Pages 构建状态为 built；发布前已验证 320 项 E2E + 单元 66 项。
+- 线上版本对应 1.5.0（2026-12-22 已发布）；GitHub Pages 构建状态为 built，线上 E2E 77 + 38 + 96 + 65 + 28 + 16 = 320 项、单元 66 项全部通过。
 - 本地预览不是常驻服务；需要时用第 4 节的命令启动，默认 <http://127.0.0.1:4173/>。
 - 本次迁移压缩包不包含 `deploy-state.json` 和 GitHub 令牌；它用于另一台机器/另一个目录恢复源码。
 
