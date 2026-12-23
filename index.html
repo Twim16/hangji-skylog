@@ -256,8 +256,11 @@
             </div>
           </div>
           <div class="split-row v2-card-split" id="split168" aria-label="最近 7 天真机与模拟机飞行时间拆分"></div>
-          <div class="stat-foot">
-            <span class="stat-range" id="range168">12.09 15:54 → 12.16 15:54</span>
+          <div class="stat-foot interval-strip">
+            <span class="interval-main">
+              <span class="range-label">统计区间</span>
+              <span class="stat-range" id="range168">12.09 15:54 → 12.16 15:54</span>
+            </span>
             <span class="tag-soft week-foot-hint"><span id="weekFootMode">日历日窗口</span><span class="hint-dot">·</span><span class="for-hover">悬停展开</span><span class="for-touch">点按展开</span></span>
           </div>
           <div class="week-detail" id="weekDetail" role="region" aria-labelledby="weekDetailTitle" aria-hidden="true">
@@ -268,11 +271,17 @@
               </div>
               <span class="week-detail-badge">由早到晚</span>
             </div>
+            <div class="week-detail-interval interval-strip">
+              <span class="interval-main">
+                <span class="range-label">统计区间</span>
+                <span class="stat-range" id="weekDetailRange">12.09 15:54 → 12.16 15:54</span>
+              </span>
+              <span class="interval-note">与上方卡片同区间</span>
+            </div>
             <p class="week-detail-hint" id="weekDetailHint">每行是一个自然日（00:00–24:00）；今天只显示已发生部分；<span class="for-hover">悬停</span><span class="for-touch">点按</span>橙色 / 蓝色段查看该次飞行的开车与关车时间。</p>
             <div class="week-rows" id="weekRows"></div>
             <div class="week-detail-foot">
               <span class="week-detail-note"><i class="lg lg-real" aria-hidden="true"></i>橙色 = 真机 <i class="lg lg-sim" aria-hidden="true"></i>蓝色 = 模拟机</span>
-              <span class="week-detail-range" id="weekDetailRange">12.09 15:54 → 12.16 15:54</span>
             </div>
           </div>
         </article>
@@ -296,8 +305,11 @@
           <div class="month-strip-wrap">
             <div class="month-strip v2-month-strip" id="monthStrip" role="img" aria-label="本月每日飞行记录，橙色为真机，蓝色为模拟机"></div>
           </div>
-          <div class="stat-foot">
-            <span class="stat-range" id="rangeMonth">12.01 00:00 → 12.16 15:54</span>
+          <div class="stat-foot interval-strip">
+            <span class="interval-main">
+              <span class="range-label">统计区间</span>
+              <span class="stat-range" id="rangeMonth">12.01 00:00 → 12.16 15:54</span>
+            </span>
             <span class="foot-right">
               <span class="strip-legend" aria-hidden="true">
                 <span><i class="lg lg-real"></i>真机</span>
@@ -315,11 +327,17 @@
               </div>
               <span class="week-detail-badge">日历</span>
             </div>
+            <div class="week-detail-interval interval-strip">
+              <span class="interval-main">
+                <span class="range-label">统计区间</span>
+                <span class="stat-range" id="monthDetailRange">12.01 00:00 → 12.16 16:55</span>
+              </span>
+              <span class="interval-note">与上方卡片同区间</span>
+            </div>
             <p class="week-detail-hint">每格一天：橙色为真机，蓝色为模拟机；黑圈标出今天，今天只显示已发生部分。</p>
             <div class="month-cal" id="monthDetailGrid" role="group" aria-label="本月逐日飞行日历"></div>
             <div class="week-detail-foot">
               <span class="week-detail-note"><i class="lg lg-real" aria-hidden="true"></i>橙色 = 真机 <i class="lg lg-sim" aria-hidden="true"></i>蓝色 = 模拟机 <i class="lg lg-today" aria-hidden="true"></i>黑圈 = 今天</span>
-              <span class="week-detail-range" id="monthDetailRange">12.01 00:00 → 12.16 16:55</span>
             </div>
           </div>
         </article>

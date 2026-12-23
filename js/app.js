@@ -1951,7 +1951,10 @@
     dom.modeLive.setAttribute('aria-pressed', String(isLive));
     dom.modeAny.setAttribute('aria-pressed', String(!isLive && !any168));
     dom.modeAny168.setAttribute('aria-pressed', String(!isLive && any168));
-    if (dom.heroRange) dom.heroRange.classList.toggle('is-window', !isLive);
+    // Every mode now promotes the interval into the same high-contrast strip:
+    // live 24H, rolling/calendar week, month, and arbitrary windows all answer
+    // "which interval am I looking at?" the same way.
+    if (dom.heroRange) dom.heroRange.classList.add('is-window');
     dom.livePanel.hidden = !isLive;
     dom.anyPanel.hidden = isLive;
     dom.calendarView.hidden = !isCalendar;
