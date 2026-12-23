@@ -7,7 +7,7 @@
 - 没有 Node / Python / PHP 后端服务；
 - 没有 SQLite / PostgreSQL / MySQL / Supabase 等数据库；
 - 没有用户上传文件或服务端图片存储；
-- 用户记录、反馈副本、界面偏好全部保存在**浏览器 `localStorage`**，按网址（同源）隔离。
+- 飞行记录与界面偏好保存在**浏览器 `localStorage`**，按网址（同源）隔离；意见反馈通过 Formspree 直接发到作者邮箱，不在本机留副本。
 
 因此，本项目没有需要执行的“数据库迁移 / 建表脚本”；数据迁移请使用浏览器数据备份/恢复流程，详见 [PORTABLE.md](../PORTABLE.md) 的“本地数据与备份”章节。
 
@@ -16,9 +16,10 @@
 | key | 内容 | 说明 |
 | --- | --- | --- |
 | `skylog.data.v1` | 飞行记录档案（Schema v2，`{ version, records }`） | 核心用户数据；换设备/换域名前请备份 |
-| `skylog.feedback.v1` | 反馈本机副本（最多 100 条） | 可能包含用户填写的联系方式，请按隐私数据保管 |
 | `skylog.prefs.v2` | 最近 7 天查看方式（`calendar` / `rolling`） | 界面偏好，可选备份 |
 | `skylog.demo.v1` | 示例模式内存存储 | 仅在 `?demo=1` 时使用，刷新重置，不需要备份 |
+
+> v1.5 及以前版本会在 `skylog.feedback.v1` 保存反馈本机副本；v1.6 起不再读取或写入该键。旧副本如需清理，可在 DevTools 中删除该键或清除站点数据。
 
 ## 快速备份思路
 

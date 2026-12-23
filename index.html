@@ -534,8 +534,8 @@
         <div class="feedback-copy">
           <p class="kicker kicker-light">YOUR FEEDBACK</p>
           <h2 id="feedbackTitle">哪里不顺手，<br>告诉我们。</h2>
-          <p class="feedback-sub">功能建议、操作不顺、bug 或任何想法都可以写在这里。提交后会打开你的邮件应用，把反馈发给航迹作者；如果邮件应用没有打开，内容会自动复制，也可以点「打开 QQ 邮箱写信」粘贴发送。</p>
-          <p class="feedback-note"><span class="feedback-dot" aria-hidden="true"></span><span id="feedbackCount">本机已保存 0 条反馈副本</span><span class="feedback-note-sep">·</span><span>联系方式选填</span></p>
+          <p class="feedback-sub">功能建议、操作不顺、bug 或任何想法都可以写在这里。点「提交反馈」就会直接发送到航迹作者的邮箱，不需要你打开自己的邮件应用；内容不会公开展示。</p>
+          <p class="feedback-note"><span class="feedback-dot" aria-hidden="true"></span><span>提交后直接送达作者邮箱</span><span class="feedback-note-sep">·</span><span>联系方式选填</span></p>
         </div>
         <form class="feedback-form" id="feedbackForm" novalidate data-feedback-endpoint="">
           <label class="feedback-label" for="feedbackText">意见内容 <span class="opt-pill">必填</span></label>
@@ -544,20 +544,13 @@
             <label class="feedback-label" for="feedbackContact">联系方式 <span class="feedback-opt">选填</span></label>
             <input class="feedback-input" id="feedbackContact" name="feedbackContact" type="text" maxlength="120" placeholder="邮箱 / 微信 / 其他">
           </div>
+          <input class="feedback-honeypot" id="feedbackGotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="feedback-actions">
-            <p class="feedback-hint" id="feedbackHint"><span>提交后通过邮件发给航迹作者，收件邮箱不会在本页显示；不会公开展示。</span><span class="feedback-chars" id="feedbackChars">0 / 1200</span></p>
+            <p class="feedback-hint" id="feedbackHint"><span>直接发送给作者，不经过你的邮箱；内容不会公开展示。</span><span class="feedback-chars" id="feedbackChars">0 / 1200</span></p>
             <button class="btn feedback-submit" type="submit" id="feedbackSubmit">提交反馈</button>
           </div>
           <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
           <p class="feedback-error" id="feedbackError" role="alert" hidden></p>
-          <div class="feedback-prepared" id="feedbackPrepared" hidden>
-            <p class="feedback-prepared-text">如邮件应用没有自动打开：可再次打开邮件，或复制内容后打开 QQ 邮箱写信粘贴发送。</p>
-            <div class="feedback-prepared-actions">
-              <button class="feedback-prepared-btn" type="button" id="feedbackMailBtn">再次打开邮件</button>
-              <button class="feedback-prepared-btn" type="button" id="feedbackCopyBtn">复制内容</button>
-              <button class="feedback-prepared-btn" type="button" id="feedbackQqBtn">打开 QQ 邮箱写信</button>
-            </div>
-          </div>
         </form>
       </div>
     </section>

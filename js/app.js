@@ -29,9 +29,11 @@
   var demoPrefill = demoMode && params.get('prefill') !== '0';
   var DEMO_SUFFIX = '（演示模式，刷新后重置）';
   var PREFS_KEY = 'skylog.prefs.v2';
-  var FEEDBACK_KEY = 'skylog.feedback.v1';
   var FEEDBACK_MAX = 1200;
-  var FEEDBACK_EMAIL = '1728604096@qq.com';
+  // Direct feedback relay (Formspree). Replace with your own form endpoint,
+  // e.g. 'https://formspree.io/f/xxxxxxxx', or set the form's
+  // data-feedback-endpoint / window.SKYLOG_FEEDBACK_ENDPOINT override.
+  var FEEDBACK_ENDPOINT = 'https://formspree.io/f/mkjbpqvy';
   var reducedMotion = Boolean(
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -204,14 +206,10 @@
     feedbackText: byId('feedbackText'),
     feedbackContact: byId('feedbackContact'),
     feedbackSubmit: byId('feedbackSubmit'),
+    feedbackGotcha: byId('feedbackGotcha'),
     feedbackStatus: byId('feedbackStatus'),
     feedbackError: byId('feedbackError'),
-    feedbackCount: byId('feedbackCount'),
     feedbackChars: byId('feedbackChars'),
-    feedbackPrepared: byId('feedbackPrepared'),
-    feedbackMailBtn: byId('feedbackMailBtn'),
-    feedbackCopyBtn: byId('feedbackCopyBtn'),
-    feedbackQqBtn: byId('feedbackQqBtn'),
     navLinks: Array.prototype.slice.call(document.querySelectorAll('.nav-link')),
     sections: ['overview', 'new-log', 'records'].map(byId)
   };
@@ -280,8 +278,7 @@
   var navIntent = null;
   var navIntentAt = 0;
   var weekMode = 'calendar';
-  var feedbackFallback = [];
-  var lastPreparedFeedback = null;
+  var feedbackSending = false;
 
   if (!demoMode) {
     try {
@@ -454,36 +451,16 @@
     }
   }
 
-  /* ---------- Feedback local queue ---------- */
-
-  function readFeedbackItems() {
-    if (demoMode) return feedbackFallback.slice();
-    try {
-      var raw = window.localStorage.getItem(FEEDBACK_KEY);
-      var parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (err) {
-      return feedbackFallback.slice();
-    }
-  }
-
-  function writeFeedbackItems(items) {
-    feedbackFallback = items.slice();
-    if (demoMode) return;
-    try {
-      window.localStorage.setItem(FEEDBACK_KEY, JSON.stringify(items));
-    } catch (err) {
-      // Keep the in-memory copy so the form still works for this session.
-    }
-  }
-
   function feedbackEndpoint() {
-    if (!dom.feedbackForm) return '';
-    var attr = dom.feedbackForm.getAttribute('data-feedback-endpoint');
-    if (attr) return attr.trim();
-    return typeof window.SKYLOG_FEEDBACK_ENDPOINT === 'string'
-      ? window.SKYLOG_FEEDBACK_ENDPOINT.trim()
-      : '';
+    if (typeof window.SKYLOG_FEEDBACK_ENDPOINT === 'string') {
+      var override = window.SKYLOG_FEEDBACK_ENDPOINT.trim();
+      if (override) return override;
+    }
+    if (dom.feedbackForm) {
+      var attr = dom.feedbackForm.getAttribute('data-feedback-endpoint');
+      if (attr && attr.trim()) return attr.trim();
+    }
+    return FEEDBACK_ENDPOINT.trim();
   }
 
   function isCoarsePointer() {
@@ -2628,13 +2605,7 @@
 
   /* ---------- Overlays, toasts, status ---------- */
 
-  function updateFeedbackCount() {
-    if (!dom.feedbackCount) return;
-    var count = readFeedbackItems().length;
-    dom.feedbackCount.textContent = '本机已保存 ' + count + ' 条反馈副本';
-  }
-
-  function updateFeedbackChars() {
+﻿  function updateFeedbackChars() {
     if (!dom.feedbackChars || !dom.feedbackText) return;
     var length = dom.feedbackText.value.length;
     dom.feedbackChars.textContent = length + ' / ' + FEEDBACK_MAX;
@@ -2652,23 +2623,16 @@
     }
   }
 
-  function showFeedbackError(message) {
+  function showFeedbackError(message, focusField) {
     if (dom.feedbackError) {
       dom.feedbackError.textContent = message;
       dom.feedbackError.hidden = false;
     }
-    if (dom.feedbackText) {
+    if (focusField !== false && dom.feedbackText) {
       dom.feedbackText.classList.add('has-error');
       dom.feedbackText.setAttribute('aria-invalid', 'true');
       dom.feedbackText.focus();
     }
-  }
-
-  function saveFeedbackLocally(item) {
-    var items = readFeedbackItems();
-    items.push(item);
-    writeFeedbackItems(items.slice(-100));
-    updateFeedbackCount();
   }
 
   function setFeedbackStatus(message) {
@@ -2678,119 +2642,43 @@
   function resetFeedbackFields() {
     if (dom.feedbackText) dom.feedbackText.value = '';
     if (dom.feedbackContact) dom.feedbackContact.value = '';
+    if (dom.feedbackGotcha) dom.feedbackGotcha.value = '';
     updateFeedbackChars();
   }
 
-  function feedbackBodyText(item) {
-    return (
-      '反馈内容：\n' +
-      item.message +
-      '\n\n联系方式：' +
-      (item.contact || '未填写') +
-      '\n提交时间：' +
-      Time.formatStamp(item.createdAt, item.createdAt) +
-      '\n页面：' +
-      (window.location && window.location.href ? window.location.href : '')
-    );
-  }
-
-  function feedbackMailto(item) {
-    var subject = '航迹 SkyLog 反馈';
-    return (
-      'mailto:' +
-      FEEDBACK_EMAIL +
-      '?subject=' +
-      encodeURIComponent(subject) +
-      '&body=' +
-      encodeURIComponent(feedbackBodyText(item))
-    );
-  }
-
-  function legacyCopyText(text) {
-    try {
-      var area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.top = '-1000px';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.select();
-      var copied = document.execCommand('copy');
-      document.body.removeChild(area);
-      return copied;
-    } catch (err) {
-      return false;
+  function setFeedbackSending(sending) {
+    feedbackSending = sending;
+    if (dom.feedbackSubmit) {
+      dom.feedbackSubmit.disabled = sending;
+      dom.feedbackSubmit.textContent = sending ? '发送中…' : '提交反馈';
+    }
+    if (dom.feedbackForm) {
+      if (sending) dom.feedbackForm.setAttribute('aria-busy', 'true');
+      else dom.feedbackForm.removeAttribute('aria-busy');
     }
   }
 
-  function copyFeedbackText(text) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      return navigator.clipboard
-        .writeText(text)
-        .then(function () {
-          return true;
-        })
-        .catch(function () {
-          return legacyCopyText(text);
-        });
-    }
-    return Promise.resolve(legacyCopyText(text));
+  function isEmailContact(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
   }
 
-  function openFeedbackMailto(url) {
-    try {
-      var link = document.createElement('a');
-      link.href = url;
-      link.style.display = 'none';
-      link.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(link);
-      link.click();
-      window.setTimeout(function () {
-        if (link.parentNode) link.parentNode.removeChild(link);
-      }, 0);
-    } catch (err) {
-      // The prepared panel still exposes the retry button if this fails.
-    }
-  }
-
-  function openFeedbackQqCompose() {
-    try {
-      var url =
-        'https://mail.qq.com/cgi-bin/qm_share?t=qm_mailme&email=' +
-        encodeURIComponent(FEEDBACK_EMAIL);
-      if (lastPreparedFeedback) {
-        copyFeedbackText(feedbackBodyText(lastPreparedFeedback));
-      }
-      window.open(url, '_blank', 'noopener');
-      setFeedbackStatus('已打开 QQ 邮箱写信；反馈内容已复制，粘贴后发送即可。');
-    } catch (err) {
-      setFeedbackStatus('没能打开 QQ 邮箱；请点「复制内容」后手动发送。');
-    }
-  }
-
-  function hideFeedbackPrepared() {
-    if (dom.feedbackPrepared) dom.feedbackPrepared.hidden = true;
-    lastPreparedFeedback = null;
-  }
-
-  function prepareFeedbackMailto(item, statusText) {
-    lastPreparedFeedback = item;
-    var url = feedbackMailto(item);
-    if (dom.feedbackPrepared) dom.feedbackPrepared.hidden = false;
-    copyFeedbackText(feedbackBodyText(item));
-    setFeedbackStatus(
-      statusText ||
-        '已为你打开邮件草稿：请在邮件应用中点击发送；如果未打开，可点「再次打开邮件」或「打开 QQ 邮箱写信」粘贴发送。'
-    );
-    openFeedbackMailto(url);
+  function feedbackPayload(message, contact) {
+    var payload = {
+      message: message,
+      contact: contact || '未填写',
+      submittedAt: Time.formatStamp(nowMs(), nowMs()),
+      page: window.location && window.location.href ? window.location.href : '',
+      subject: '航迹 SkyLog 反馈',
+      _gotcha: dom.feedbackGotcha ? dom.feedbackGotcha.value : ''
+    };
+    if (isEmailContact(contact)) payload.email = contact;
+    return payload;
   }
 
   function submitFeedback(event) {
     if (event) event.preventDefault();
-    if (!dom.feedbackForm || !dom.feedbackText) return;
+    if (!dom.feedbackForm || !dom.feedbackText || feedbackSending) return;
     clearFeedbackError();
-    hideFeedbackPrepared();
     setFeedbackStatus('');
     var message = dom.feedbackText.value.trim();
     var contact = dom.feedbackContact ? dom.feedbackContact.value.trim() : '';
@@ -2804,96 +2692,72 @@
       return;
     }
 
-    var item = {
-      id: 'fb-' + nowMs() + '-' + Math.random().toString(36).slice(2, 7),
-      message: message,
-      contact: contact,
-      createdAt: nowMs()
-    };
-    var endpoint = feedbackEndpoint();
-    var submitButton = dom.feedbackSubmit;
-
-    // Keep a local copy of every submission as a backup and an outbox history.
-    saveFeedbackLocally(item);
-
-    function finishWithMailto(reason) {
-      if (submitButton) submitButton.disabled = false;
+    // A filled honeypot means a bot; show a harmless success and skip the relay.
+    if (dom.feedbackGotcha && dom.feedbackGotcha.value) {
       resetFeedbackFields();
-      prepareFeedbackMailto(item, reason);
-    }
-
-    if (endpoint && typeof window.fetch === 'function') {
-      if (submitButton) submitButton.disabled = true;
-      window
-        .fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(item)
-        })
-        .then(function (response) {
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          return response.json().catch(function () {
-            return null;
-          });
-        })
-        .then(function (data) {
-          if (data && (data.success === false || data.success === 'false')) {
-            throw new Error('Rejected by endpoint');
-          }
-          hideFeedbackPrepared();
-          resetFeedbackFields();
-          setFeedbackStatus('反馈已发送，感谢你的反馈。');
-          if (submitButton) submitButton.disabled = false;
-        })
-        .catch(function () {
-          finishWithMailto(
-            '自动发送没有成功，已为你准备好邮件：请在邮件应用中点击发送，或复制内容后点「打开 QQ 邮箱写信」粘贴发送。'
-          );
-        });
+      setFeedbackStatus('反馈已发送，感谢你的反馈。');
       return;
     }
 
-    finishWithMailto();
+    var endpoint = feedbackEndpoint();
+    if (!endpoint || typeof window.fetch !== 'function') {
+      showFeedbackError('反馈通道暂时不可用，请稍后再试。', false);
+      return;
+    }
+
+    var payload = feedbackPayload(message, contact);
+    setFeedbackSending(true);
+
+    window
+      .fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function (response) {
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            if (data && (data.ok === false || data.success === false || data.success === 'false')) {
+              throw new Error('Rejected by feedback relay');
+            }
+            return data;
+          });
+      })
+      .then(function () {
+        setFeedbackSending(false);
+        clearFeedbackError();
+        resetFeedbackFields();
+        setFeedbackStatus('反馈已发送，感谢你的反馈。');
+        showToast('反馈已发送，感谢你的反馈');
+      })
+      .catch(function () {
+        setFeedbackSending(false);
+        setFeedbackStatus('');
+        showFeedbackError('发送失败，请稍后重试；你的内容还在，可以直接再点一次提交。', false);
+      });
   }
 
   function bindFeedback() {
     if (!dom.feedbackForm) return;
     dom.feedbackForm.addEventListener('submit', submitFeedback);
-    if (dom.feedbackMailBtn) {
-      dom.feedbackMailBtn.addEventListener('click', function () {
-        if (!lastPreparedFeedback) return;
-        openFeedbackMailto(feedbackMailto(lastPreparedFeedback));
-      });
-    }
-    if (dom.feedbackQqBtn) {
-      dom.feedbackQqBtn.addEventListener('click', openFeedbackQqCompose);
-    }
-    if (dom.feedbackCopyBtn) {
-      dom.feedbackCopyBtn.addEventListener('click', function () {
-        if (!lastPreparedFeedback) return;
-        var item = lastPreparedFeedback;
-        copyFeedbackText(feedbackBodyText(item)).then(function (copied) {
-          setFeedbackStatus(
-            copied
-              ? '已复制反馈内容；请粘贴到邮件中发送。'
-              : '复制没有成功，请手动复制内容后发送。'
-          );
-          if (copied) {
-            var label = dom.feedbackCopyBtn.textContent;
-            dom.feedbackCopyBtn.textContent = '已复制';
-            window.setTimeout(function () {
-              dom.feedbackCopyBtn.textContent = label;
-            }, 1600);
-          }
-        });
-      });
-    }
     if (dom.feedbackText) {
       dom.feedbackText.addEventListener('input', function () {
         clearFeedbackError();
         setFeedbackStatus('');
-        hideFeedbackPrepared();
         updateFeedbackChars();
+      });
+    }
+    if (dom.feedbackContact) {
+      dom.feedbackContact.addEventListener('input', function () {
+        clearFeedbackError();
+        setFeedbackStatus('');
       });
     }
   }
@@ -3600,7 +3464,6 @@
     refreshForm();
     updateWeekState();
     updateMonthState();
-    updateFeedbackCount();
     updateFeedbackChars();
     updateScrollUI();
 
@@ -3615,13 +3478,7 @@
       store: store,
       demoMode: demoMode,
       feedback: {
-        list: readFeedbackItems,
-        endpoint: feedbackEndpoint,
-        email: FEEDBACK_EMAIL,
-        buildMailto: feedbackMailto,
-        prepared: function () {
-          return lastPreparedFeedback;
-        }
+        endpoint: feedbackEndpoint
       },
       refresh: function () {
         records = store.getRecords();

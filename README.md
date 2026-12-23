@@ -12,7 +12,7 @@
 - **打赏作者**：页脚最底部有可见的「打赏作者」胶囊入口；弹窗包含作者寄语、1 / 5 / 10 / 20 元金额选择与微信赞赏码，已接入作者的微信赞赏码图片，可扫码支持。
 - 橙色 = 真机，靛蓝 / 蓝色 = 模拟机，青色只用于空中时间辅助数字。
 - 24H 时间轴、7 天明细、5 天 / 8 天视图、月历、记录列表与 tooltip 都显示类型与拆分。
-- 页面底部是**意见反馈**栏：提交后自动准备一封发给航迹作者的邮件（尝试打开本机邮件应用、复制内容，并提供「再次打开邮件 / 复制内容 / 打开 QQ 邮箱写信」），同时在本机保留一份反馈副本；收件邮箱不在页面、README 或预览图中显示；页头导航任意时刻只高亮一个栏目。
+- 页面底部是**意见反馈**栏：在站内填写内容、选填联系方式，点「提交反馈」后通过 Formspree 直接发送到航迹作者邮箱；不用打开自己的邮件应用，不跳转、不在本机保留反馈副本；发送失败会保留已写内容可重试；收件邮箱不在页面、README 或预览图中显示；页头导航任意时刻只高亮一个栏目。
 
 ![桌面端预览（实时 24H）](preview/desktop.png)
 
@@ -32,17 +32,21 @@
 
 ![任意 24H · 五天视图](preview/any-24h-five-days.png)
 
-更多预览：[任意 24H 月历](preview/any-24h-calendar.png)、[任意 168H 月历](preview/any-168h-calendar.png)、[意见反馈栏](preview/feedback.png)。V2 设计阶段预览保留在 `preview/v2/`，V2 设计原型与说明在 `design/v2/`。
+更多预览：[任意 24H 月历](preview/any-24h-calendar.png)、[任意 168H 月历](preview/any-168h-calendar.png)、[意见反馈栏](preview/feedback.png)、[反馈已发送状态](preview/feedback-sent.png)。V2 设计阶段预览保留在 `preview/v2/`，V2 设计原型与说明在 `design/v2/`。
 
 本月卡片悬停展开的整月逐日日历：
 
 ![本月逐日飞行日历](preview/month-detail.png)
 
-顺序校验与跨午夜确认、反馈邮件草稿兜底：
+顺序校验与跨午夜确认：
 
 ![顺序校验与按次日顺延确认](preview/form-rollover.png)
 
-![反馈邮件草稿与兜底入口](preview/feedback-prepared.png)
+意见反馈：站内直发、不打开自己的邮箱；发送成功后的状态：
+
+![意见反馈栏](preview/feedback.png)
+
+![反馈已发送](preview/feedback-sent.png)
 
 打赏作者与微信赞赏码弹窗：
 
@@ -52,7 +56,7 @@
 
 ## 立即查看
 
-- **已发布（GitHub Pages 固定地址，当前线上版本 v1.5.0）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
+- **已发布（GitHub Pages 固定地址，当前线上版本 v1.6.0）**：<https://twim16.github.io/hangji-skylog/>（仓库：<https://github.com/Twim16/hangji-skylog>）。
 - 本地预览：按下方“本地启动”启动后访问 <http://127.0.0.1:4173/>（本地服务不常驻；公网已部署）。
 - 带示例数据的预览：<http://127.0.0.1:4173/?demo=1>。
 - 也可以直接打开 `index.html`；为保证浏览器稳定保存数据，更推荐通过本地 HTTP 服务访问。
@@ -103,15 +107,17 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 # 底部意见反馈栏
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/feedback.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback.js
 
-# 顺序校验 + 按次日顺延确认；反馈提交后的邮件草稿 / 兜底入口
+# 反馈发送成功状态（内部用 mock fetch，不会真的发邮件）
+node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/feedback-sent.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-sent.js
+
+# 顺序校验 + 按次日顺延确认
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/form-rollover.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/form-rollover.js
-node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/feedback-prepared.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-prepared.js
 
 # 打赏作者弹窗（使用 assets/wechat-reward.png 中的微信赞赏码）
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/reward.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/reward.js
 ```
 
-`?demo=1` 使用内存中的示例数据（刷新即重置），不会写入真实档案；`?demo=1&prefill=0` 可让示例模式的表单保持空白。示例表单预填的是**明天的计划航班**，因此不会与示例库中今天的记录重叠。`package.json` 也提供 `capture:desktop` / `capture:mobile` / `capture:week` / `capture:week-calendar` / `capture:month` / `capture:rules` / `capture:any` / `capture:calendar` / `capture:any168` / `capture:any168-calendar` / `capture:feedback` / `capture:feedback-prepared` / `capture:reward` 快捷命令（需先启动本地服务）。
+`?demo=1` 使用内存中的示例数据（刷新即重置），不会写入真实档案；`?demo=1&prefill=0` 可让示例模式的表单保持空白。示例表单预填的是**明天的计划航班**，因此不会与示例库中今天的记录重叠。`package.json` 也提供 `capture:desktop` / `capture:mobile` / `capture:week` / `capture:week-calendar` / `capture:month` / `capture:rules` / `capture:any` / `capture:calendar` / `capture:any168` / `capture:any168-calendar` / `capture:feedback` / `capture:feedback-sent` / `capture:reward` 快捷命令（需先启动本地服务）。
 
 ### 发布到 GitHub Pages
 
@@ -288,25 +294,30 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 - 页面底部说明与 `HOW TO READ` 图例卡随模式更新；图例卡只在任意模式且视口 >1024px 时出现。
 - 数据变化与分钟 tick 只会刷新内容，不会重置当前选日、月历月份或选框位置。
 
-### 5. 意见反馈
+﻿### 5. 意见反馈
 
 页面最底部（页脚上方）是意见反馈栏，页脚也有「意见反馈」快捷链接。
 
-- 内容必填，最多 1200 字，带实时字数计数；联系方式选填（邮箱 / 微信 / 其他）。
-- 提交后，页面会自动准备一封主题为「航迹 SkyLog 反馈」、正文含反馈内容 / 联系方式 / 提交时间 / 页面地址的邮件，并尝试打开本机邮件应用；同时把正文复制到剪贴板，并显示「再次打开邮件 / 复制内容 / 打开 QQ 邮箱写信」三个兜底入口（三个都是按钮，按钮本身不显示或携带可见的收件地址）。
-- 每条提交都会在本机 `localStorage` 的 `skylog.feedback.v1` 保留一份副本（最多 100 条），显示「本机已保存 N 条反馈副本」；示例模式只保存在本页内存。提交成功后清空输入；空内容或纯空白会阻止提交并聚焦输入框。
-- **隐私处理：** 页面正文、预览图与 README 都不显示收件邮箱；反馈区的 DOM 里也没有 `mailto:` 链接或明文地址，「再次打开邮件 / 打开 QQ 邮箱写信」在点击时才用 `FEEDBACK_EMAIL` 生成目标。收件地址集中在 `js/app.js` 的 `FEEDBACK_EMAIL` 常量（以及 `window.SkyLog.app.feedback.email`，供测试/扩展使用）。
-  - 需要如实说明：因为当前是纯静态的 mailto 方案，地址仍然存在于页面 JS 源码和点击后生成的邮件链接目标中；要连源码、开发者工具和邮件目标都不暴露地址，需要改用一个不回显邮箱的表单后端（带表单 ID / API Key，见下）。
-- **为什么是 mailto：** 这是纯静态、无后端的站点，浏览器不能直接连接 SMTP 发信；在当前网络环境实测 FormSubmit、Formspree、Web3Forms 等自动表单后端均不可达，因此默认采用「打开预先填好的邮件草稿 + 复制内容 + 本机副本」的方式。用户需要在邮件应用里点一次发送（或在 QQ 邮箱写信页粘贴后发送），邮件才会真正进入收件箱。
-- **如需完全静默自动发送：** 给 `#feedbackForm` 设置 `data-feedback-endpoint="https://..."`，或设置全局 `window.SKYLOG_FEEDBACK_ENDPOINT`。有端点时会 `POST` JSON（并带 `Accept: application/json`）：
-
+- **站内直发**：填写内容、选填联系方式后点「提交反馈」，页面直接通过 Formspree 把内容发送到航迹作者邮箱；不跳转、不打开本机邮件应用，也不需要在邮件里再点发送。成功后显示「反馈已发送，感谢你的反馈。」并清空输入；失败时保留已写内容并提示重试。
+- **校验与状态**：内容必填、最多 1200 字，带实时字数计数；空内容或纯空白会阻止提交并聚焦输入框；提交期间按钮禁用并显示「发送中…」，表单带 `aria-busy`；失败时内容不清空，可直接再次提交。
+- **回复地址**：联系方式选填（邮箱 / 微信 / 其他）；如果填的是邮箱格式，会自动作为 Formspree 的 Reply-To，作者收到通知后可以直接回复访客。
+- **配置位置**：`js/app.js` 顶部 `FEEDBACK_ENDPOINT = 'https://formspree.io/f/mkjbpqvy'` 是当前接入的表单地址；也可临时用 `#feedbackForm[data-feedback-endpoint]` 或 `window.SKYLOG_FEEDBACK_ENDPOINT` 覆盖。更换表单只需替换这一处。表单 ID 是公开地址，不是密钥；收件邮箱由 Formspree 账号管理，不进入页面或源码。
+- **Formspree 侧设置**：当前使用免费表单（50 次/月，个人站够用），通知邮件发送到 Formspree 账号邮箱。验证/通知邮件如没收到，先查垃圾邮件；仍收不到可按 Formspree 文档打开 `https://formspree.io/unblock/<注册邮箱>` 解除自动退信屏蔽，再到 **Account → Linked Emails** 的 PENDING 邮箱右侧点重发；如果 QQ 邮箱始终收不到 Formspree 的任何邮件，建议换用能收信的邮箱或 GitHub 登录，否则后续反馈通知也会漏。
+- **防刷与数据**：表单带隐藏蜜罐字段 `_gotcha`；被机器人填写时不发请求、静默显示成功。请求 payload：
   ```json
-  { "id": "fb-...", "message": "…", "contact": "…", "createdAt": 1797521194925 }
+  {
+    "message": "反馈内容",
+    "contact": "选填联系方式或未填写",
+    "submittedAt": "2026-12-23 12:00:00",
+    "page": "提交时页面地址",
+    "subject": "航迹 SkyLog 反馈",
+    "email": "仅当联系方式是邮箱时出现",
+    "_gotcha": ""
+  }
   ```
-
-  返回任意 2xx 且响应体不包含 `success: false` 视为成功，状态显示「反馈已发送」；网络失败、非 2xx 或 `success: false` 会自动回退为 mailto 草稿 + 本机副本。没有端点时直接走 mailto 渠道。
-- 反馈内容不会公开展示；联系方式与内容只在本机副本和最终发出的邮件中（或发送到你配置的 endpoint）。
-- 自动发送需要一个在用户网络下可达的表单后端 / 邮件 API；GitHub Pages 本身不能发信。换收件邮箱只需修改 `FEEDBACK_EMAIL`（或同时换 endpoint）；改成带表单 ID 的后端可以彻底隐藏收件地址。
+- **隐私**：反馈内容不公开展示；本机 `localStorage` 不再保存反馈副本，页面上没有收件邮箱、`mailto:` 链接或邮件草稿；内容会经 Formspree 转发到作者邮箱。v1.5 及以前留下的 `skylog.feedback.v1` 旧副本不再读取或新增，如需清理可清除站点数据。
+- **为什么用 Formspree**：GitHub Pages 是纯静态站点，浏览器不能直接连 SMTP 发信，必须借助可达的表单转发服务。实测 FormSubmit 在当前网络响应过慢（数十秒超时）、Web3Forms 被 Cloudflare 拦；Formspree 响应正常、支持 CORS、公开表单 ID 和 Reply-To，因此采用它。若转发失败，页面只提示重试并保留内容，不会再退回「打开邮件」。
+- **测试**：`tests/e2e-v3.in-page.js` 的反馈段（11 项）用 mock fetch 验证直发请求、payload、发送中状态、成功清空、失败保留、蜜罐和无邮件兜底；真实 Formspree 提交在发布后单独做线上验证。
 
 ### 6. 打赏作者
 
@@ -320,7 +331,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 
 ### 7. 数据存储
 
-- 当前版本是**单机本地档案**：数据保存在当前浏览器的 `localStorage`，不发送到任何服务器，也没有账号体系。
+- 飞行记录是**单机本地档案**：保存在当前浏览器的 `localStorage`，不发送到任何服务器，也没有账号体系。意见反馈是唯一主动对外发送的内容（经 Formspree 转发到作者邮箱），不会写入本地档案。
 - 同一浏览器、同一地址（同源）下刷新/重启浏览器后数据仍在；V4 E2E 用同源 iframe 模拟一次全新页面加载，验证表单保存的记录在重新打开后仍能读回、渲染并参与统计。清除站点数据、换浏览器 / 设备、或换域名（包括换临时隧道子域名）后不会自动同步。
 - 如果浏览器禁用了本地存储，页面会退化为「仅保存在本页」，页脚会明确提示。
 - 通过 `file://` 直接打开时，部分浏览器可能不会跨重启保留本地存储；日常使用建议通过本地 HTTP 服务或静态站点访问。
@@ -349,7 +360,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
   - 时间戳为毫秒时间戳，显示时使用浏览器本地时区；页脚会显示当前时区（例如 `Asia/Hong_Kong`）。
   - 读取旧数据时会跳过时间不合法的记录；额外字段会被保留；存储层预留迁移入口。
   - 旧数据（无 `kind`、四个时刻齐全）仍可正常读取，并自动显示为真机完整记录。
-- 其他本地键：`skylog.prefs.v2`（最近 7 天查看方式，仅真实模式写入；默认 `calendar`）、`skylog.feedback.v1`（意见反馈本机副本 / 失败回退）、`skylog.demo.v1`（示例模式内存存储，不会持久化）。
+- 其他本地键：`skylog.prefs.v2`（最近 7 天查看方式，仅真实模式写入；默认 `calendar`）、`skylog.demo.v1`（示例模式内存存储，不会持久化）。意见反馈已改为站内直发，不再写入 `skylog.feedback.v1`；v1.5 及以前留下的旧反馈副本不再读取或新增。
 
 ---
 
@@ -362,7 +373,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 - **任意窗口的探索感**：月历选中日米白底 + 今天「今」角标；5 天 / 8 天行选中的起始日或中心日高亮；选框固定宽度、可拖动、可微调；顶部大数字、拆分、次数、空中时间、区间与窗尾提示即时联动；时间轴与横条上的“现在”线始终标出当前时刻。
 - **精确控制**：拖动定位 + `±1m / ±15m` 点按 / 长按连续 + 键盘分钟级移动，解决“1 分钟精度但拖动过粗”的可操作性问题；选框的 ARIA 值以分钟表达。
 - **导航直觉**：页头只高亮一个当前栏目；点击「新增记录」只圈新增记录，点击「飞行记录」只圈飞行记录；滚动到侧栏并排区域时点击意图优先；滚到反馈 / 页脚时不高亮任何栏目。
-- **反馈入口**：深色卡片 + 纸白按钮，左文案右表单；表单提示明确说明收件邮箱不在本页显示、联系方式选填；提交后的邮件草稿兜底按钮、本机副本计数与状态都放在视线内。纯静态站无法直接连接 SMTP，因此采用「预填邮件 + 复制内容 + QQ 邮箱写信」的可验证方案，并明确告知用户需要在邮件里点击发送。
+- **反馈入口**：深色卡片 + 纸白按钮，左文案右表单；表单只保留内容、选填联系方式与提交按钮，没有任何邮件客户端兜底按钮；提交后直接在站内显示「已发送」或失败重试提示。纯静态站自身不能发信，因此通过 Formspree 表单转发实现一次点击直达作者邮箱。
 - **交互动效**：统一 `--ease-out` / `--ease-soft`；卡片悬停轻微上浮；168 卡片展开淡入上滑、7 排错峰；任意模式月历 / 范围视图淡入切换；大数字 bump；色段悬停 / 聚焦放大提亮与共享 tooltip；`prefers-reduced-motion` 下全部归零。
 - **刻意的克制**：不使用图表库、CSS 框架、构建工具；线条、留白、圆角和微标签承担大部分设计感。
 - **字体**：优先本机 `Noto Serif SC`、`Noto Sans SC`、`DIN Next LT Pro`；回退到 `Songti SC` / `PingFang SC` / `Microsoft YaHei` / `Bahnschrift`（见 `css/tokens.css`），不依赖外网字体。
@@ -412,7 +423,7 @@ skylog/
 │  ├─ e2e.in-page.js        实时 24H 核心端到端（77 项）
 │  ├─ e2e-week.in-page.js   连续 168H 悬停明细、tooltip、跨桶裁剪（38 项）
 │  ├─ e2e-v2.in-page.js     类型录入、拆分、任意 24H 全链路（96 项）
-│  ├─ e2e-v3.in-page.js     导航单高亮、默认日历日与滚动 168H、任意 168H、分钟微调、反馈（65 项）
+│  ├─ e2e-v3.in-page.js     导航单高亮、默认日历日与滚动 168H、任意 168H、分钟微调、反馈直发（68 项）
 │  ├─ e2e-v4.in-page.js     重叠 / 顺序校验、本月逐日日历、今天黑圈、文案 / 图标、刷新持久化（28 项）
 │  └─ e2e-v5.in-page.js     第三行合规提醒、打赏入口/弹窗、金额选择、赞赏码、关闭与焦点（16 项）
 ├─ scripts/
@@ -426,7 +437,7 @@ skylog/
 │     ├─ week-rolling.js / week-calendar.js    连续 168H / 7 个日历日明细预览
 │     ├─ month-detail.js                      本月逐日飞行日历预览
 │     ├─ form-rollover.js                      顺序校验与按次日顺延确认预览
-│     ├─ feedback.js / feedback-prepared.js    底部反馈栏 / 邮件草稿兜底预览
+│     ├─ feedback.js / feedback-sent.js        底部反馈栏 / 站内直发成功状态预览
 │     └─ reward.js                             打赏弹窗预览
 ├─ design/v2/               V2 设计原型（index.html、mock CSS/JS、form-board、README）
 ├─ preview/
@@ -434,11 +445,11 @@ skylog/
 │  ├─ week-expanded.png / week-calendar.png
 │  ├─ any-24h-five-days.png / any-24h-calendar.png
 │  ├─ any-168h-eight-days.png / any-168h-calendar.png
-│  ├─ feedback.png / feedback-prepared.png
+│  ├─ feedback.png / feedback-sent.png
 │  ├─ month-detail.png / form-rollover.png
 │  ├─ reward.png
 │  └─ v2/                   设计阶段预览（保留作对照）
-└─ package.json             版本 1.5.0、Node 18+、启动/测试/截图/发布脚本
+└─ package.json             版本 1.6.0、Node 18+、启动/测试/截图/发布脚本
 ```
 
 ### 数据流
@@ -459,13 +470,13 @@ skylog/
        ├─ renderMonthStrip(stats) / renderMonthDetail(stats) / renderCalendar / renderFive / updateFrameUI
        ├─ buildChartTipData(seg)（上下文：window / week / week-cal / five）
        ├─ 导航意图 updateScrollUI()（单栏目高亮）
-       └─ 反馈本机副本 / mailto 草稿 / 可选 POST endpoint
+       └─ 反馈站内直发（Formspree POST；失败保留内容并提示重试）
 ```
 
 - `js/core/*` 不依赖 DOM，可在 Node 中 `require`。
 - 页面每秒 `tick()`：更新时钟；只有 `floorMinute(now)` 变化时才重新统计。数据变化立即触发重新统计。
 - 实时窗口右端是 `now`（未来计划被裁剪 / 不计）；任意窗口是显式范围（完整计入未来计划）。
-- `window.SkyLog.app` 暴露 `store`、`demoMode`、`feedback.list()` / `feedback.endpoint()` / `feedback.email` / `feedback.buildMailto()` / `feedback.prepared()`、`refresh()`。
+- `window.SkyLog.app` 暴露 `store`、`demoMode`、`feedback.endpoint()`、`refresh()`。
 - 每段色条带 `data-flight-id / data-seg-start / data-seg-end / data-context`（`window` / `week` / `week-cal` / `five`）。
 
 ### 页面上的约定
@@ -515,11 +526,11 @@ node tests/run-all.js
 | `tests/e2e.in-page.js` | 77 | 实时 24H 核心：保存 / 校验 / 编辑 / 删除、跨午夜确认、时间前进、空状态、toast、localStorage |
 | `tests/e2e-week.in-page.js` | 38 | 连续 168H 悬停展开、7 排结构、tooltip、固定 / 收起、跨桶裁剪 |
 | `tests/e2e-v2.in-page.js` | 96 | 真机 / 模拟机录入、成对校验、全站拆分、任意 24H 月历 / 五天 / 拖动 / 键盘 / 未来计划 / tooltip、选框区间高亮 |
-| `tests/e2e-v3.in-page.js` | 65 | 导航单高亮、默认 7 个日历日与连续 168H 双模式、任意 168H 八天视图、1 分钟微调 / Shift / PageUp / Home / End、反馈邮件草稿与本机副本、收件地址隐私 |
+| `tests/e2e-v3.in-page.js` | 68 | 导航单高亮、默认 7 个日历日与连续 168H 双模式、任意 168H 八天视图、1 分钟微调 / Shift / PageUp / Home / End、反馈直发（mock fetch：请求 / payload / 发送中 / 成功 / 失败保留 / 蜜罐 / 无邮件兜底） |
 | `tests/e2e-v4.in-page.js` | 28 | 真机 / 模拟机时间重叠、编辑排除自己、顺序校验与确认式顺延、本月逐日日历与今天黑圈、文案 / 图标、刷新后记录仍在 |
 | `tests/e2e-v5.in-page.js` | 16 | 第三行合规提醒的字号/加粗、页脚打赏入口、Dock 避让、弹窗寄语、金额 1/5/10/20 联动、微信赞赏码加载、无障碍标签、×/继续使用/背景关闭与焦点回归 |
 
-合计 **77 + 38 + 96 + 65 + 28 + 16 = 320 项 E2E**，加上 66 项单元测试共 **386 项**；全部通过。
+合计 **77 + 38 + 96 + 68 + 28 + 16 = 323 项 E2E**，加上 66 项单元测试共 **389 项**；全部通过。
 
 ```powershell
 # 先启动本地服务（见上），并确保 Chrome 路径可用
@@ -541,11 +552,11 @@ V2 / V3 / V4 / V5 与核心测试把“现在”冻结或使用相对时间，�
 - 任意 24H：五天视图、拖动 +24h、边界 clamp、键盘 / 按钮微调；未来计划计入。
 - 任意窗口的选框区间：实时 / 日历 / 五天 / 八天视图均验证高亮信息条、橙色标签、加粗区间与 `选日即更新 / 拖动即更新`；拖动及微调时与 `range24` 同步；桌面 1440、手机 390 / 360 无溢出。
 - 导航：点击「新增记录」只高亮新增记录、点击「飞行记录」只高亮飞行记录；并排区域自然滚动时也只有一个高亮；滚动到反馈 / 页脚时无高亮。
-- 反馈：空内容 / 纯空白阻止提交并聚焦；字数计数；提交后写入本机副本、清空输入、更新计数与状态，并准备发给航迹作者的邮件草稿与复制内容；移动端布局无溢出。
+- 反馈：空内容 / 纯空白阻止提交并聚焦；字数计数；mock fetch 验证只向 Formspree 地址 POST 一次，payload 含 message / contact / 邮箱 reply-to / 时间 / 页面；发送中按钮禁用并显示「发送中…」；成功清空并显示已发送；网络失败保留内容、显示错误并可重试；蜜罐填充时不发请求；页面无邮件按钮或 mailto 链接；移动端布局无溢出。
 - 重叠与顺序：真机 / 模拟机交叉（17:00–19:00 与 17:30–18:30）实时提示并阻止保存；19:00 首尾相接允许；编辑自己允许、编辑入他人区间阻止；关车早于落地 / 开车明确报错，跨午夜需点击「按次日顺延并保存」。
 - 本月卡片：今天带飞行时黑色圆环仍在彩色段之上；悬停 / 点按展开整月日历，日期 1–31、真机 / 模拟机 / 混合色、今天黑圈、未来虚线均与引擎一致；移出 / 外部点击 / Esc 收起。
 - 刷新持久化：通过表单保存一条记录后，在全新同源 iframe 中重新加载页面，记录列表、计数与统计仍能读回；另用同一浏览器 profile 完整退出并重新启动无头 Chrome 复测，记录 ID、列表行、计数（1 条）、24H 统计（01:00）与页脚状态「数据保存在本机浏览器 · 刷新后仍在」均保留。
-- 反馈：提交后生成本机副本与 mailto 草稿，正文含内容 / 联系方式 / 提交时间；QQ 邮箱写信与复制按钮可用；页面 / DOM / README / 预览图不显示收件地址（V3 断言页面与 DOM），地址仅保留在 `FEEDBACK_EMAIL` 源码与点击后生成的邮件目标中；空白输入不算提交。
+- 反馈真实链路：发布后用线上表单提交一条测试反馈，确认 Formspree 返回 `ok: true` 且作者邮箱收到通知；若 QQ 邮箱仍收不到 Formspree 邮件，按 `formspree.io/unblock/<注册邮箱>` 与白名单流程处理后重测。
 - 第三行合规提醒：桌面 1440 渲染检查字号 16px / 600，手机 390 / 360 为 14px / 600，橙色竖线对齐；无横向溢出。
 - 打赏作者：桌面 1440 / 手机 390 / 360 检查页脚胶囊、弹窗单列切换、金额选择、赞赏码扫码区；滚到页脚时 Dock 隐藏、按钮完整可见；弹窗由 × / 继续使用 / 背景 / Esc 关闭，焦点回到入口；真实微信赞赏码已裁切并验证加载（`assets/wechat-reward.png`，528×528）。
 - 7 天明细悬浮层、tooltip、跨桶裁剪、共享 tooltip 仍通过既有 E2E；默认模式改为 7 个日历日后，原有连续 168H 用例显式切换后再验证。
@@ -626,9 +637,9 @@ V2 / V3 / V4 / V5 与核心测试把“现在”冻结或使用相对时间，�
 
 ### 4. 反馈正式提交
 
-- 给 `#feedbackForm` 设置 `data-feedback-endpoint`（或 `window.SKYLOG_FEEDBACK_ENDPOINT`）即可把提交内容 POST 到你的服务；当前默认渠道是 mailto + 本机副本，key 为 `skylog.feedback.v1`，可读取后补发或清空。若要隐藏收件地址，优先换用带表单 ID 的服务或自建接口。
-- 若要让所有反馈完全静默自动发送，需要接入一个在用户网络下可达的表单后端或邮件 API（纯静态 GitHub Pages 本身不能发信）；当前网络实测多个公共表单服务不可达，因此未直接依赖它们。
-- 当前字段：`message`（≤1200 字）、`contact`（选填）、`id`、`createdAt`；可在 `submitFeedback()` 增加页面来源、版本、UA、截图等。
+- 当前默认通过 Formspree 直发：`js/app.js` 顶部 `FEEDBACK_ENDPOINT` 指向表单地址；也可用 `#feedbackForm[data-feedback-endpoint]` 或 `window.SKYLOG_FEEDBACK_ENDPOINT` 覆盖。换表单只需换地址，不需要改 UI 与测试（E2E 会 mock fetch）。
+- 纯静态 GitHub Pages 本身不能发信，必须有可达的转发服务。当前选用 Formspree 的原因与 QQ 邮箱验证/收不到邮件时的处理见 README 第 5 节；若以后换服务，保持 POST JSON 与 `{ok:true}` 成功语义即可复用当前逻辑。
+- 当前字段：`message`（≤1200 字）、`contact`（选填）、`submittedAt`、`page`、`subject`、`email`（仅当联系方式为邮箱时，作为 Reply-To）、`_gotcha`（蜜罐）；可在 `submitFeedback()` 增加版本、UA 等字段。失败时不回退邮件草稿，保留输入让用户重试。
 
 ### 5. 登录 / 同步 / 支付
 
@@ -662,7 +673,7 @@ V2 / V3 / V4 / V5 与核心测试把“现在”冻结或使用相对时间，�
 - **时间规则**：记录区间按 `[开车, 关车]` 判断；同一用户不能重叠，真机与模拟机互斥，首尾相接允许。日期留空时默认按同一天严格顺序校验；跨午夜必须显式填写次日日期，或在确认框中点击「按次日顺延并保存」（单次顺延后 ≤ 24 小时）。显式日期永远不会被自动改动。
 - **本月逐日日历**：今天只统计到当前分钟、未来不计，因此未来计划日期不会着色；悬停 / 点按展开为悬浮层，会覆盖下方内容；移动端通过点按标签或卡片展开，Esc / 外部点击 / 再次点按收起。今天黑圈在月条上使用覆盖式 `::after` 环，保证彩色飞行段不会盖住它。
 - **示例预填表单**：`?demo=1` 会预填一条**明天**的完整计划航班（09:12–11:54），避免与示例库中“今天”的最近航班重叠；点击保存会作为未来计划写入示例内存库，实时统计到达前不计入。
-- **反馈与隐私**：页面、DOM、README 与预览图不显示收件邮箱；反馈按钮在点击时才用 `FEEDBACK_EMAIL` 生成邮件目标。默认生成并尝试打开邮件草稿，同时复制内容、在本机保留副本；用户需要在邮件应用中点发送才会送达。收件地址仍存在于 `js/app.js` 源码与点击后生成的邮件链接目标中；如果要求连源码和链接都不暴露，需要替换成带表单 ID / API Key 的后端。只有在配置 `data-feedback-endpoint` 且网络可达时才会静默自动 POST；失败会回退到邮件草稿。演示模式不发送真实邮件、本机副本只保留在本页内存。本地最多 100 条，清除站点数据会丢失。
+- **反馈与隐私**：页面、DOM、README 与预览图都不显示收件邮箱或 `mailto:` 链接；反馈经 `FEEDBACK_ENDPOINT`（当前 Formspree）直发，不打开邮件应用、不在本机保存副本。提交需要网络可达；失败时保留已写内容并提示重试，不会回退到邮件草稿。v1.5 及以前的 `skylog.feedback.v1` 旧副本不再读取或新增。示例模式仅把飞行记录放在内存，反馈入口仍是真实发送。Formspree 作为第三方转发服务会处理提交内容，请勿在反馈中填写敏感信息。
 - **导航**：为单高亮设计；滚动到反馈 / 页脚时不高亮任何栏目；点击意图会短暂优先于滚动位置。
 - **查看方式记忆**：真实模式下写入 `skylog.prefs.v2`（默认 `calendar`，即 7 个日历日）；示例模式不持久化。清除站点数据会恢复默认 7 个日历日。
 - 表单日期默认按“保存时所在的今天”解析；页面跨午夜停留很久再保存时，留空日期会落到新的一天。
@@ -684,6 +695,7 @@ V2 / V3 / V4 / V5 与核心测试把“现在”冻结或使用相对时间，�
 
 ## 版本记录
 
+- **v1.6 · 2026-12-23**：意见反馈改为**站内一键直发**（Formspree 表单）：去掉打开本机邮件 / QQ 邮箱 / 复制内容按钮、本机反馈副本计数与全部邮件兜底；加入发送中 / 成功 / 失败状态、失败保留内容可重试、隐藏蜜罐 `_gotcha`、邮箱联系方式自动作为 Reply-To；接入 `https://formspree.io/f/mkjbpqvy`；E2E 反馈段扩为 11 项（V3 共 68 项），E2E 总数 77 + 38 + 96 + 68 + 28 + 16 = 323 项，加单元 66 项共 389 项；移除 `feedback-prepared` 预览，新增 `feedback-sent`；版本号 1.6.0。
 - **v1.5 · 2026-12-21**：标题下新增第三行合规提醒（桌面 16px / 600、手机 14px，橙色竖线）；页脚最底部新增「打赏作者」胶囊入口与微信赞赏弹窗（原生 dialog、作者寄语、¥1/¥5/¥10/¥20 金额选择、默认 ¥5、微信赞赏码加载与占位兜底、×/继续使用/背景/Esc 关闭与焦点回归）；接入裁剪后的微信赞赏码 `assets/wechat-reward.png`（去掉外层昵称与引导语，仅保留二维码与中心头像）；滚到页脚时隐藏悬浮 Dock，避免遮挡打赏入口；文案将「算的 / 用的」修正为「算得 / 用得」；新增 V5 E2E 16 项；单元测试 66 项，E2E 77 + 38 + 96 + 65 + 28 + 16 = 320 项，共 386 项全部通过。
 - **v1.4 · 2026-12-18**：新增时间规则：真机 / 模拟机记录按 `[开车, 关车]` 互斥（首尾相接允许，编辑排除自己），冲突时实时提示并阻止保存；事件顺序默认严格校验，关车早于落地 / 开车明确报错，确属跨午夜时通过「按次日顺延并保存」确认（不再静默顺延），显式日期不改动；最近 7 天卡片默认改为 `7 个日历日`（`连续 168H` 为次选，标题随模式显示「最近 7 个日历日 / 最近连续 168H」，偏好迁移到 `skylog.prefs.v2`）；本月卡片今天黑圈覆盖彩色段，悬停 / 点按展开整月逐日飞行日历（日期数字、真机 / 模拟机 / 混合色、今天黑圈、未来虚线）；任意窗口模式下的「选框区间」升格为高亮信息条（橙色标签 + 加粗放大区间值），拖动时更容易确认当前窗口；标题下小字按要求分两行、去掉分号和句末句号；真机时间图标改为正向飞机；反馈收件地址不再显示在页面、DOM、README 与预览图中（改成点击时生成的邮件按钮，QQ 邮箱写信也会自动复制正文；mailto 方案下地址仍在 `FEEDBACK_EMAIL` 源码与邮件目标中，需后端才能彻底隐藏）；示例表单改为预填明天计划航班以免与示例库重叠；新增 V4 E2E 验证刷新后 localStorage 记录仍在。单元测试 66 项，E2E 77 + 38 + 96 + 65 + 28 项，共 370 项全部通过。
 - **v1.3 · 2026-12-17**：页头导航改为单栏目高亮（点击意图优先，表单 / 记录并排不再同时高亮）；24H 主卡新增第三态「任意 168H」（月历选起始日、8 天视图、7/8 宽 168H 选框、未来计划完整计入）；任意 24H / 任意 168H 选框改为 1 分钟吸附，新增 `−15m / −1m / +1m / +15m` 点按 / 长按微调与分钟级键盘（Shift 15m、PageUp/PageDown 1h、Home/End），ARIA 改用分钟；最近 7 天卡片新增「连续 168H / 7 个日历日」双查看方式（自然日分桶、今天截至当前、明细 / 柱状图 / tooltip / Dock / 持久化）；页面底部新增意见反馈栏（校验、字数、本地队列、可配置 POST endpoint、失败回退）；计算引擎新增 7 个日历日分桶；单元测试 62 项，E2E 76 + 38 + 95 + 61 项全部通过；README 增补登录 / 多设备同步规划。

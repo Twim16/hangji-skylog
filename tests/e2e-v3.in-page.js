@@ -3,7 +3,7 @@
  *  - single active header nav item (form & records sit side by side)
  *  - 7-day card: rolling 168H vs last 7 calendar days, tooltip, detail
  *  - arbitrary 168H explorer: calendar, 8-day rows, minute controls, drag, keyboard
- *  - bottom feedback form (validation + official mailto handoff + local backup)
+ *  - bottom feedback form (validation + direct in-page send, no mail client)
  *
  * Run through scripts/capture.mjs --eval-file tests/e2e-v3.in-page.js.
  * Time is frozen to 2026-12-16 16:55 local so all fixtures are deterministic.
@@ -191,32 +191,83 @@
     await sleep(220);
     check('live mode restores rolling 24h and calendar-week totals', text('stat24Title') === '最近连续 24 小时' && text('stat24') === '05:50' && text('stat168') === '12:40' && q('#updatedAt').hidden === false && text('calSub') === '点选一天，展开前后 5 天', { total: text('stat24'), w168: text('stat168') });
 
+﻿    // ==================================================================
+    // 3. Feedback form: direct in-page send (no mail client handoff)
     // ==================================================================
-    // 3. Feedback form: validation + official mailto handoff + local backup
-    // ==================================================================
+    const realFetch = window.fetch;
+    const feedbackCalls = [];
+    let resolveFeedback = null;
+    window.SKYLOG_FEEDBACK_ENDPOINT = 'https://formspree.io/f/feedback-e2e-test';
+    window.fetch = function (url, options) {
+      if (String(url).indexOf('https://formspree.io/f/feedback-e2e-test') === 0) {
+        feedbackCalls.push({ url: String(url), options: options, body: JSON.parse(options.body) });
+        return new Promise(function (resolve) {
+          resolveFeedback = function () {
+            resolve({
+              ok: true,
+              status: 200,
+              json: function () {
+                return Promise.resolve({ ok: true, next: null });
+              }
+            });
+          };
+        });
+      }
+      return realFetch.apply(this, arguments);
+    };
+
+    check('feedback UI promises direct send and has no mail-client controls', flat(q('.feedback-sub').textContent).includes('直接发送') && flat(q('.feedback-note').textContent).includes('直接送达') && !q('#feedbackPrepared') && !q('#feedbackMailBtn') && !q('#feedbackCopyBtn') && !q('#feedbackQqBtn') && qa('#feedback a[href^="mailto:"]').length === 0 && !flat(q('#feedback').textContent).includes('打开 QQ 邮箱') && !flat(q('#feedback').textContent).includes('本机已保存'), { sub: flat(q('.feedback-sub').textContent), note: flat(q('.feedback-note').textContent) });
+
     q('#feedbackSubmit').click();
     await sleep(120);
-    check('feedback rejects an empty message', q('#feedbackError').hidden === false && text('feedbackError').includes('请先写下') && q('#feedbackText').getAttribute('aria-invalid') === 'true' && document.activeElement === q('#feedbackText') && (app.feedback.list() || []).length === 0, { error: text('feedbackError'), count: (app.feedback.list() || []).length });
+    check('feedback rejects an empty message locally', q('#feedbackError').hidden === false && text('feedbackError').includes('请先写下') && q('#feedbackText').getAttribute('aria-invalid') === 'true' && document.activeElement === q('#feedbackText') && feedbackCalls.length === 0, { error: text('feedbackError'), calls: feedbackCalls.length });
+
     q('#feedbackText').value = '希望增加数据导出，换设备时方便迁移。';
     q('#feedbackText').dispatchEvent(new Event('input', { bubbles: true }));
     q('#feedbackContact').value = 'pilot@example.com';
     check('feedback character counter tracks input', text('feedbackChars') === '18 / 1200', text('feedbackChars'));
-    q('#feedbackSubmit').click();
-    await sleep(220);
-    const storedFeedback = (() => { try { return JSON.parse(window.localStorage.getItem('skylog.feedback.v1') || '[]'); } catch (err) { return []; } })();
-    const preparedItem = app.feedback.prepared();
-    const mailHref = preparedItem ? app.feedback.buildMailto(preparedItem) : '';
-    const decodedMail = decodeURIComponent(mailHref);
-    check('feedback keeps a local backup copy', storedFeedback.length === 1 && storedFeedback[0].message === '希望增加数据导出，换设备时方便迁移。' && storedFeedback[0].contact === 'pilot@example.com' && text('feedbackCount') === '本机已保存 1 条反馈副本', { count: text('feedbackCount'), stored: storedFeedback });
-    check('feedback prepares a pre-filled mail to the configured address', typeof app.feedback.email === 'string' && app.feedback.email.includes('@') && mailHref.startsWith('mailto:' + app.feedback.email + '?subject=') && decodedMail.includes('希望增加数据导出，换设备时方便迁移。') && decodedMail.includes('pilot@example.com') && Boolean(preparedItem) && preparedItem.message === '希望增加数据导出，换设备时方便迁移。', { href: mailHref.slice(0, 80), decoded: decodedMail.slice(0, 180) });
-    check('feedback shows the mail handoff controls and status', q('#feedbackPrepared').hidden === false && q('#feedbackMailBtn') !== null && q('#feedbackCopyBtn') !== null && q('#feedbackQqBtn') !== null && text('feedbackStatus').includes('邮件') && !text('feedbackStatus').includes(app.feedback.email), { status: text('feedbackStatus'), prepared: q('#feedbackPrepared').hidden });
-    check('feedback page never exposes the recipient address', !q('#feedback').innerHTML.includes(app.feedback.email) && !q('#feedback').textContent.includes(app.feedback.email) && q('#feedback a[href^="mailto:"]') === null && q('#feedbackMailBtn').tagName === 'BUTTON', { hasAddress: q('#feedback').innerHTML.includes(app.feedback.email), mailAnchors: qa('#feedback a[href^="mailto:"]').length });
-    check('feedback clears its fields and error state after submit', q('#feedbackText').value === '' && q('#feedbackContact').value === '' && text('feedbackChars') === '0 / 1200' && q('#feedbackError').hidden === true);
+
     q('#feedbackText').value = '   ';
     q('#feedbackSubmit').click();
+    await sleep(100);
+    check('feedback rejects whitespace-only messages without sending', q('#feedbackError').hidden === false && text('feedbackError').includes('请先写下') && feedbackCalls.length === 0, { error: text('feedbackError'), calls: feedbackCalls.length });
+
+    q('#feedbackText').value = '希望增加数据导出，换设备时方便迁移。';
+    q('#feedbackText').dispatchEvent(new Event('input', { bubbles: true }));
+    q('#feedbackContact').value = 'pilot@example.com';
+    q('#feedbackSubmit').click();
     await sleep(120);
-    check('feedback rejects whitespace-only messages without adding items', q('#feedbackError').hidden === false && (app.feedback.list() || []).length === 1 && text('feedbackCount') === '本机已保存 1 条反馈副本' && q('#feedbackPrepared').hidden === true);
-    q('#feedbackText').value = '';
+    check('submitting shows a sending state and disables the button', q('#feedbackSubmit').disabled === true && flat(q('#feedbackSubmit').textContent).includes('发送中') && q('#feedbackForm').getAttribute('aria-busy') === 'true' && q('#feedbackError').hidden === true && feedbackCalls.length === 1, { disabled: q('#feedbackSubmit').disabled, label: flat(q('#feedbackSubmit').textContent), calls: feedbackCalls.length });
+
+    const sentCall = feedbackCalls[0] || { url: '', options: {}, body: {} };
+    const sentHeaders = sentCall.options.headers || {};
+    check('feedback POSTs JSON to the configured relay endpoint', sentCall.url === 'https://formspree.io/f/feedback-e2e-test' && sentCall.options.method === 'POST' && sentHeaders['Content-Type'] === 'application/json' && sentHeaders.Accept === 'application/json', { url: sentCall.url, method: sentCall.options.method, headers: sentHeaders });
+    check('feedback payload carries the message, contact and reply-to', sentCall.body.message === '希望增加数据导出，换设备时方便迁移。' && sentCall.body.contact === 'pilot@example.com' && sentCall.body.email === 'pilot@example.com' && sentCall.body.subject === '航迹 SkyLog 反馈' && typeof sentCall.body.submittedAt === 'string' && sentCall.body.submittedAt.length > 0 && typeof sentCall.body.page === 'string' && sentCall.body.page.indexOf('http') === 0 && sentCall.body._gotcha === '', sentCall.body);
+
+    if (resolveFeedback) resolveFeedback();
+    await sleep(220);
+    check('success shows the sent status, restores the button and clears the form', flat(text('feedbackStatus')).includes('已发送') && q('#feedbackError').hidden === true && q('#feedbackText').value === '' && q('#feedbackContact').value === '' && text('feedbackChars') === '0 / 1200' && q('#feedbackSubmit').disabled === false && flat(q('#feedbackSubmit').textContent) === '提交反馈' && q('#feedbackForm').getAttribute('aria-busy') === null, { status: text('feedbackStatus'), disabled: q('#feedbackSubmit').disabled, chars: text('feedbackChars') });
+    check('success leaves no local feedback copy and offers no mail fallback', window.localStorage.getItem('skylog.feedback.v1') === null && !q('#feedbackPrepared') && qa('#feedback a[href^="mailto:"]').length === 0 && !flat(q('#feedback').textContent).includes('打开 QQ 邮箱'), { stored: window.localStorage.getItem('skylog.feedback.v1') });
+
+    window.fetch = function () {
+      return Promise.reject(new Error('network down'));
+    };
+    q('#feedbackText').value = '网络失败时请不要丢掉我写的内容。';
+    q('#feedbackText').dispatchEvent(new Event('input', { bubbles: true }));
+    q('#feedbackContact').value = 'WeChat: pilot';
+    q('#feedbackSubmit').click();
+    await sleep(240);
+    check('failed send reports the error and keeps typed content', q('#feedbackError').hidden === false && text('feedbackError').includes('发送失败') && text('feedbackError').includes('内容还在') && q('#feedbackStatus').textContent === '' && q('#feedbackText').value === '网络失败时请不要丢掉我写的内容。' && q('#feedbackContact').value === 'WeChat: pilot' && text('feedbackChars') === '16 / 1200' && q('#feedbackSubmit').disabled === false && flat(q('#feedbackSubmit').textContent) === '提交反馈' && q('#feedbackForm').getAttribute('aria-busy') === null && qa('#feedback a[href^="mailto:"]').length === 0, { error: text('feedbackError'), value: q('#feedbackText').value, disabled: q('#feedbackSubmit').disabled });
+
+    const callsBeforeHoneypot = feedbackCalls.length;
+    q('#feedbackGotcha').value = 'i-am-a-bot';
+    q('#feedbackText').value = '机器人填充的测试内容';
+    q('#feedbackText').dispatchEvent(new Event('input', { bubbles: true }));
+    q('#feedbackSubmit').click();
+    await sleep(140);
+    check('the hidden honeypot silently swallows bot submissions', feedbackCalls.length === callsBeforeHoneypot && flat(text('feedbackStatus')).includes('已发送') && q('#feedbackText').value === '' && q('#feedbackGotcha').value === '', { calls: feedbackCalls.length, before: callsBeforeHoneypot, status: text('feedbackStatus') });
+    window.fetch = realFetch;
+    delete window.SKYLOG_FEEDBACK_ENDPOINT;
 
     // ==================================================================
     // 4. Header nav: single active item and click intent

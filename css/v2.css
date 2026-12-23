@@ -2693,6 +2693,16 @@ body[data-hero-mode="calendar"] .v2-side {
   min-width: 0;
 }
 
+.feedback-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .feedback-label {
   display: inline-flex;
   align-items: center;
@@ -2824,6 +2834,12 @@ body[data-hero-mode="calendar"] .v2-side {
   outline-offset: 3px;
 }
 
+.feedback-submit:disabled {
+  opacity: 0.68;
+  cursor: progress;
+  transform: none;
+}
+
 .feedback-status,
 .feedback-error {
   min-height: 14px;
@@ -2835,68 +2851,6 @@ body[data-hero-mode="calendar"] .v2-side {
 
 .feedback-error {
   color: #ffb39c;
-}
-
-.feedback-prepared {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 253, 248, 0.16);
-  background:
-    radial-gradient(200px 80px at 100% 0%, rgba(238, 106, 58, 0.14) 0%, transparent 70%),
-    rgba(255, 253, 248, 0.06);
-}
-
-.feedback-prepared-text {
-  font-size: 9px;
-  line-height: 1.65;
-  color: var(--cream-muted);
-}
-
-.feedback-prepared-text b {
-  color: var(--cream);
-  font-weight: 500;
-}
-
-.feedback-prepared-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.feedback-prepared-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 29px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 253, 248, 0.18);
-  background: rgba(255, 253, 248, 0.07);
-  color: var(--cream);
-  font-family: var(--font-sans);
-  font-size: 9px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: background 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), transform 0.15s var(--ease-out);
-}
-
-.feedback-prepared-btn:hover {
-  background: rgba(255, 253, 248, 0.14);
-  border-color: rgba(255, 253, 248, 0.3);
-}
-
-.feedback-prepared-btn:active {
-  transform: translateY(1px);
-}
-
-.feedback-prepared-btn:focus-visible {
-  outline: 2px solid var(--accent-bright);
-  outline-offset: 2px;
 }
 
 .footer-link {

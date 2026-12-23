@@ -1,6 +1,6 @@
 # 航迹 SkyLog · 可迁移项目说明
 
-> 项目版本：**1.5.0** · 快照整理日期：2026-12-22
+> 项目版本：**1.6.0** · 快照整理日期：2026-12-23
 >
 > 线上固定地址：<https://twim16.github.io/hangji-skylog/>
 > GitHub 仓库：<https://github.com/Twim16/hangji-skylog>
@@ -13,10 +13,10 @@
 
 航迹 SkyLog 是**纯静态、零运行时依赖**的网页应用：
 
-- 只有 `index.html`、`css/`、`js/`、`assets/`（SVG favicon）等静态文件；
+- 只有 `index.html`、`css/`、`js/`、`assets/`（SVG favicon + 微信赞赏码）等静态文件；
 - 原生 JavaScript，无框架、无构建步骤、无打包产物；
 - 没有后端服务、没有服务端数据库、没有文件上传；
-- 飞行记录保存在浏览器的 `localStorage`；
+- 飞行记录保存在浏览器的 `localStorage`；意见反馈通过 Formspree 直接转发到作者邮箱（不存本机）；
 - 可选工具：Node.js 脚本用于本地启动、测试、截图、发布；Chrome 只用于截图/E2E。
 
 因此：
@@ -29,7 +29,7 @@
 | 本地上传数据 | **无**（没有上传目录/对象存储） |
 | 用户数据 | 浏览器 `localStorage`，不在项目文件里，也不在压缩包内 |
 | 环境变量 | 运行站点**不需要**；仅发布、截图、本地服务有可选变量 |
-| 密钥 | 源码中无 API Key / 私钥；压缩包不包含 `tools/` 下的测试 SSH key；反馈收件邮箱已替换为占位值 |
+| 密钥 | 源码中无 API Key / 私钥；压缩包不包含 `tools/` 下的测试 SSH key；反馈使用公开的 Formspree 表单 ID，收件邮箱不进入源码；赞赏码是公开图片 |
 
 ---
 
@@ -51,7 +51,7 @@
 - `.env`、真实令牌/密钥文件；
 - `node_modules/`、`.venv/`、`dist/`、`.git/`、`preview/_*`、`*.log` 等可重新生成或临时内容。
 
-> 说明：生成压缩包时把 `js/app.js` 中的反馈收件邮箱替换成了占位值 `feedback@example.com`；线上版本保持原配置。部署到新环境前，请在 `js/app.js` 顶部把 `FEEDBACK_EMAIL` 改成你的实际收件地址（或按需改接反馈后端）。压缩包内没有你的真实邮箱、GitHub token 或任何私钥。
+> 说明：意见反馈使用公开的 Formspree 表单地址（`js/app.js` 顶部 `FEEDBACK_ENDPOINT`，当前为 `https://formspree.io/f/mkjbpqvy`）；收件邮箱由 Formspree 账号管理，**不写入源码或压缩包**。迁到新环境/新作者时，请换成自己的 Formspree 表单地址，否则访客反馈会发到原表单所有者邮箱。压缩包内没有真实邮箱、GitHub token 或任何私钥。
 >
 > 打赏弹窗使用的微信赞赏码是 **公开给访客扫码的图片**（`assets/wechat-reward.png`，已裁去外层昵称/引导语），会随项目一起打包；它不是密钥。若你要把压缩包公开分发而不想包含赞赏码，可在分发前替换成占位图片（缺失时会显示「待作者配置」占位）。
 
@@ -118,7 +118,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html" --out preview/
 npm run capture:desktop
 ```
 
-E2E 覆盖：实时 24H、连续 168H、任意 24H/168H、类型拆分、重叠/顺序校验、月历详情、反馈、导航、刷新持久化、第三行合规提醒与打赏弹窗等；当前共 **66 项单元 + 320 项 E2E = 386 项**（针对 1.5.0）。
+E2E 覆盖：实时 24H、连续 168H、任意 24H/168H、类型拆分、重叠/顺序校验、月历详情、反馈直发（mock fetch）、导航、刷新持久化、第三行合规提醒与打赏弹窗等；当前共 **66 项单元 + 323 项 E2E = 389 项**（针对 1.6.0）。
 
 ---
 
@@ -152,12 +152,14 @@ $env:SKYLOG_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out preview/desktop.png
 ```
 
-### 5.3 反馈收件地址与 endpoint（不是操作系统环境变量）
+### 5.3 反馈直发表单（不是操作系统环境变量）
 
-- **收件地址**：`js/app.js` 顶部 `FEEDBACK_EMAIL`。压缩包中为占位值 `feedback@example.com`；迁移后请改成你的邮箱。修改后 E2E / 预览图不需要跟着改（测试从 `app.feedback.email` 动态读取）。
-- **POST endpoint（可选）**：在 `index.html` 给 `#feedbackForm` 加 `data-feedback-endpoint="https://..."`，或在页面中设置 `window.SKYLOG_FEEDBACK_ENDPOINT`。配置后反馈会尝试 POST JSON；失败/未配置时会回退为打开邮件草稿 + 本机副本。使用自动发送需要一个在目标网络可达的后端。
-- 页面、README、预览图均不显示收件地址；但当前反馈仍是 mailto 方案，地址会存在于 `js/app.js` 及点击后生成的邮件目标中。需要连源码都不暴露时，请改接带表单 ID / API Key 的后端。
-- 在线版本（<https://twim16.github.io/hangji-skylog/>）仍使用发布时的实际配置，不受压缩包占位值影响。
+- **当前表单地址**：`js/app.js` 顶部 `FEEDBACK_ENDPOINT = 'https://formspree.io/f/mkjbpqvy'`。表单 ID 是公开地址（不是密钥）；收件邮箱由 Formspree 账号管理，不写入源码、页面或压缩包。
+- **配置覆盖**：也可用 `#feedbackForm[data-feedback-endpoint]` 或 `window.SKYLOG_FEEDBACK_ENDPOINT` 临时覆盖；优先级为全局变量 → 表单 data 属性 → `FEEDBACK_ENDPOINT`。
+- **迁移到新作者**：在 Formspree 注册并新建表单 → 把 `FEEDBACK_ENDPOINT` 换成自己的 `https://formspree.io/f/xxxxxxxx`；否则访客反馈会继续发到原表单。E2E 用 mock fetch，不依赖真实表单地址；预览图成功状态也用 mock。
+- **QQ 邮箱收不到 Formspree 邮件时**：检查垃圾邮件；仍收不到可按 Formspree 文档打开 `https://formspree.io/unblock/<注册邮箱>` 解除自动退信屏蔽，再到 Account → Linked Emails 对 PENDING 邮箱点重发；如仍收不到，换能收信的邮箱或 GitHub 登录，否则反馈通知也会漏。页面失败时会保留内容并提示重试，不会打开邮件应用。
+- **当前提交方式**：提交到 `https://formspree.io/f/mkjbpqvy`（JSON）；返回 2xx 且 `ok` 不为 false 时显示「已发送」，否则保留输入并提示失败。无本地副本、无 mailto 后备。
+- 在线版本（<https://twim16.github.io/hangji-skylog/>）使用发布时的实际配置。
 
 ### 5.4 打赏二维码（不是密钥）
 
@@ -176,16 +178,17 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 
 ## 6. 本地数据与备份（无数据库）
 
-项目没有服务端数据库，也没有本地上传的数据目录。你的数据只存在于**当前浏览器、当前网址（同源）的 localStorage**。
+项目没有服务端数据库，也没有本地上传的数据目录。飞行记录与偏好只存在于**当前浏览器、当前网址（同源）的 localStorage**；意见反馈经 Formspree 直发，不保存在本机。
 
 ### 6.1 localStorage 键
 
 | key | 内容 | 是否建议备份 |
 | --- | --- | --- |
 | `skylog.data.v1` | 飞行记录档案（Schema v2） | **必须** |
-| `skylog.feedback.v1` | 反馈本机副本（最多 100 条，可能含联系方式） | 建议（按隐私数据保管） |
 | `skylog.prefs.v2` | 7 天卡片查看方式 | 可选 |
 | `skylog.demo.v1` | 示例模式内存存储 | 不需要（刷新重置） |
+
+> v1.5 及以前版本会把反馈副本存到 `skylog.feedback.v1`；v1.6 起不再读取或写入该键，旧副本也不会随备份脚本导出。如需清理，可在 DevTools 中删除该键或清除站点数据。
 
 ### 6.2 一键备份（Console）
 
@@ -193,7 +196,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 
 ```js
 (() => {
-  const keys = ['skylog.data.v1', 'skylog.feedback.v1', 'skylog.prefs.v2'];
+  const keys = ['skylog.data.v1', 'skylog.prefs.v2'];
   const dump = { exportedAt: new Date().toISOString(), origin: location.origin, values: {} };
   keys.forEach((key) => { dump.values[key] = localStorage.getItem(key); });
   const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
@@ -205,7 +208,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 })();
 ```
 
-下载的 JSON 文件就是你的本地档案备份；请放到安全位置（含联系方式时注意隐私）。
+下载的 JSON 文件就是你的本地档案备份；请放到安全位置。
 
 ### 6.3 一键恢复（Console）
 
@@ -251,7 +254,7 @@ node scripts/capture.mjs --url "http://127.0.0.1:4173/index.html?demo=1" --out p
 ### 7.1 当前状态
 
 - 网站**已经部署**到 GitHub Pages（固定 HTTPS 地址）：<https://twim16.github.io/hangji-skylog/>。
-- 线上版本对应 1.5.0（2026-12-22 已发布）；GitHub Pages 构建状态为 built，线上 E2E 77 + 38 + 96 + 65 + 28 + 16 = 320 项、单元 66 项全部通过。
+- 线上版本对应 1.6.0（2026-12-23 发布）；GitHub Pages 构建状态为 built，线上 E2E 77 + 38 + 96 + 68 + 28 + 16 = 323 项、单元 66 项全部通过。
 - 本地预览不是常驻服务；需要时用第 4 节的命令启动，默认 <http://127.0.0.1:4173/>。
 - 本次迁移压缩包不包含 `deploy-state.json` 和 GitHub 令牌；它用于另一台机器/另一个目录恢复源码。
 
@@ -297,8 +300,8 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto'); c
 **Q：为什么压缩包里没有数据库/迁移文件？**  
 因为项目没有服务端数据库；数据在浏览器 localStorage，见第 6 节和 `db/README.md`。
 
-**Q：为什么反馈邮箱变成了 `feedback@example.com`？**  
-打包时做了去敏处理；迁移后改成你的邮箱即可。线上版本保持原配置。
+**Q：意见反馈怎么直接发到我的邮箱？需要配置什么？**  
+项目通过 Formspree 公开表单转发：访客点「提交反馈」→ 发送到 `FEEDBACK_ENDPOINT` → Formspree 发邮件给表单账号邮箱。收件邮箱不进入源码/压缩包，也不需要 SMTP 密码或 API Key；迁移后换成自己的 Formspree 表单地址即可。QQ 邮箱收不到验证/通知时，见第 5.3 节的处理。
 
 **Q：为什么 `npm install` 没东西可装？**  
 项目没有运行时 npm 依赖，也没有构建步骤；测试和脚本只用 Node 内置模块。Chrome 是 E2E/截图的外部工具。

@@ -1,6 +1,6 @@
 {
   "name": "skylog",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "航迹 SkyLog · 个人飞行时间日志（纯静态、无依赖）",
   "engines": {
@@ -21,7 +21,7 @@
     "capture:any168": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-168h-eight-days.png --width 1440 --height 1200 --dpr 2 --wait 1000 --eval-file scripts/previews/any-168h.js",
     "capture:any168-calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-168h-calendar.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-168h-calendar.js",
     "capture:feedback": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/feedback.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback.js",
-    "capture:feedback-prepared": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/feedback-prepared.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-prepared.js",
+    "capture:feedback-sent": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/feedback-sent.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/feedback-sent.js",
     "capture:reward": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/reward.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/reward.js",
     "publish:github": "node scripts/publish-github.mjs"
   }
