@@ -136,7 +136,6 @@
     weekDetailTitle: byId('weekDetailTitle'),
     weekDetailHint: byId('weekDetailHint'),
     weekRows: byId('weekRows'),
-    weekDetailRange: byId('weekDetailRange'),
     statMonth: byId('statMonth'),
     statMonthSub: byId('statMonthSub'),
     splitMonth: byId('splitMonth'),
@@ -144,8 +143,10 @@
     monthTag: byId('monthTag'),
     monthToggle: byId('monthToggle'),
     monthDetail: byId('monthDetail'),
+    monthCalView: byId('monthCalView'),
+    monthDayView: byId('monthDayView'),
     monthDetailGrid: byId('monthDetailGrid'),
-    monthDetailRange: byId('monthDetailRange'),
+    monthDayTip: byId('monthDayTip'),
     rangeMonth: byId('rangeMonth'),
     formCard: byId('new-log'),
     form: byId('flightForm'),
@@ -263,6 +264,10 @@
   var monthSuppressed = false;
   var monthOpen = false;
   var monthHoverTimer = null;
+  var monthDayViewDate = null;
+  var monthDayModels = {};
+  var monthDayTipKey = null;
+  var monthDayTipHideTimer = null;
   var activeTipSeg = null;
   var tipPinned = null;
   var tipHideTimer = null;
@@ -1255,10 +1260,6 @@
     });
 
     dom.weekRows.innerHTML = html;
-    if (dom.weekDetailRange) {
-      dom.weekDetailRange.textContent =
-        Time.formatStamp(week.start, nowRef) + ' → ' + Time.formatStamp(nowRef, nowRef);
-    }
   }
 
   function renderBars(week, nowRef) {
@@ -1385,8 +1386,533 @@
     );
   }
 
+  /* ---------- Month detail: day models, hover tooltip, day view ---------- */
+
+  function emptyDayStat() {
+    return { flightMinutes: 0, realMinutes: 0, simMinutes: 0, airMinutes: 0, count: 0 };
+  }
+
+  function overlapMinutes(record, start, end) {
+    if (!record || !Number.isFinite(record.start) || !Number.isFinite(record.shutdown)) return 0;
+    return Math.round(Math.max(0, Math.min(record.shutdown, end) - Math.max(record.start, start)) / 60000);
+  }
+
+  function airOverlapMinutes(record, start, end) {
+    if (!record || recordKind(record) !== 'real' || !recordHasAir(record)) return 0;
+    return Math.round(Math.max(0, Math.min(record.landing, end) - Math.max(record.takeoff, start)) / 60000);
+  }
+
+  function buildMonthDayModels(stats) {
+    var models = {};
+    var now = stats.now;
+    stats.monthDays.forEach(function (day) {
+      var key = Time.formatDateISO(day.start);
+      var entries = [];
+      records.forEach(function (record) {
+        if (!record || !Number.isFinite(record.start) || !Number.isFinite(record.shutdown)) return;
+        if (record.start >= day.end || record.shutdown <= day.start) return;
+        var kind = recordKind(record);
+        var isPlan = day.isFuture || record.start > now;
+        var isInProgress = !day.isFuture && record.start <= now && record.shutdown > now;
+        var isPrevDayTail = Time.startOfDay(record.start) < day.start;
+        var actualMinutes = day.isFuture ? 0 : overlapMinutes(record, day.start, Math.min(day.end, now));
+        var actualAirMinutes = day.isFuture ? 0 : airOverlapMinutes(record, day.start, Math.min(day.end, now));
+        if (actualMinutes > 0 || isPlan) {
+          entries.push({
+            record: record,
+            kind: kind,
+            isPlan: isPlan,
+            isInProgress: isInProgress,
+            isPrevDayTail: isPrevDayTail,
+            actualMinutes: actualMinutes,
+            actualAirMinutes: actualAirMinutes,
+            durations: Calc.durationsOf(record)
+          });
+        }
+      });
+      entries.sort(function (a, b) {
+        return a.record.start - b.record.start;
+      });
+      var planRecords = entries
+        .filter(function (entry) {
+          return entry.isPlan;
+        })
+        .map(function (entry) {
+          return entry.record;
+        });
+      var planStats = planRecords.length
+        ? Calc.windowStats(planRecords, day.isFuture ? day.start : Math.max(day.start, now), day.end)
+        : emptyDayStat();
+      models[key] = {
+        key: key,
+        now: now,
+        day: day,
+        entries: entries,
+        actual: {
+          flightMinutes: day.flightMinutes,
+          realMinutes: day.realMinutes,
+          simMinutes: day.simMinutes,
+          airMinutes: day.airMinutes,
+          count: day.count
+        },
+        plan: {
+          flightMinutes: planStats.flightMinutes,
+          realMinutes: planStats.realMinutes,
+          simMinutes: planStats.simMinutes,
+          airMinutes: planStats.airMinutes,
+          count: planStats.count
+        },
+        hasPrevTail: entries.some(function (entry) {
+          return entry.isPrevDayTail && !entry.isPlan;
+        }),
+        hasInProgress: entries.some(function (entry) {
+          return entry.isInProgress;
+        })
+      };
+    });
+    return models;
+  }
+
+  function dayHasData(stat) {
+    return Boolean(stat && (stat.count > 0 || stat.flightMinutes > 0));
+  }
+
+  function daySummaryLabel(day) {
+    return Time.formatMonthDay(day.start) + ' · ' + Time.weekdayCN(day.start);
+  }
+
+  function dayBadgeLabel(day) {
+    if (day.isToday) return '今天';
+    if (day.isFuture) return '未来';
+    return '明细';
+  }
+
+  function dayTipSplitHtml(stat) {
+    return (
+      '<div class="day-tip-split">' +
+      '<span class="day-tip-part real"><i aria-hidden="true"></i>真机 <b>' +
+      Time.formatHM(stat.realMinutes).text +
+      '</b></span>' +
+      '<span class="day-tip-part sim"><i aria-hidden="true"></i>模拟机 <b>' +
+      Time.formatHM(stat.simMinutes).text +
+      '</b></span>' +
+      '</div>'
+    );
+  }
+
+  function buildMonthDayTipHtml(model) {
+    var day = model.day;
+    var actual = model.actual;
+    var plan = model.plan;
+    var hasActual = dayHasData(actual);
+    var hasPlan = dayHasData(plan);
+    var badge = dayBadgeLabel(day);
+    var badgeClass = day.isToday ? ' is-today' : day.isFuture ? ' is-future' : '';
+    var html =
+      '<div class="day-tip-head"><span class="day-tip-date">' +
+      escapeHtml(daySummaryLabel(day)) +
+      '</span><span class="day-tip-badge' +
+      badgeClass +
+      '">' +
+      escapeHtml(badge) +
+      '</span></div>';
+
+    if (!hasActual && !hasPlan) {
+      html +=
+        '<div class="day-tip-empty"><b>' +
+        (day.isFuture ? '未来日期' : '无飞行记录') +
+        '</b><span>' +
+        (day.isFuture ? '暂未安排飞行计划' : '这一天没有飞行记录') +
+        '</span></div>';
+    } else if (hasActual) {
+      html +=
+        '<div class="day-tip-total"><em>' +
+        (day.isToday ? '今天已飞' : '当天飞行') +
+        '</em><b>' +
+        Time.formatHM(actual.flightMinutes).text +
+        '</b></div>' +
+        dayTipSplitHtml(actual) +
+        '<div class="day-tip-meta">' +
+        actual.count +
+        ' 次飞行 · 空中 ' +
+        Time.formatHM(actual.airMinutes).text +
+        '</div>';
+    } else {
+      html +=
+        '<div class="day-tip-total"><em>' +
+        (day.isFuture ? '未来计划' : '稍后计划') +
+        '</em><b>' +
+        Time.formatHM(plan.flightMinutes).text +
+        '</b></div>' +
+        dayTipSplitHtml(plan) +
+        '<div class="day-tip-meta">' +
+        plan.count +
+        ' 条计划 · 空中 ' +
+        Time.formatHM(plan.airMinutes).text +
+        '</div>';
+    }
+
+    var notes = [];
+    if (hasActual && hasPlan) {
+      notes.push('另有 ' + plan.count + ' 条未来计划 · ' + Time.formatHM(plan.flightMinutes).text + '（未计入本月）');
+    } else if (hasPlan && !day.isFuture) {
+      notes.push('尚未发生，不计入本月');
+    } else if (hasPlan && day.isFuture) {
+      notes.push('未来计划，不计入本月');
+    }
+    if (model.hasPrevTail) notes.push('含前一日跨午夜尾段');
+    if (model.hasInProgress) notes.push('含进行中记录');
+    if (notes.length) {
+      html +=
+        '<div class="day-tip-note">' +
+        notes
+          .map(function (note) {
+            return '<span>' + escapeHtml(note) + '</span>';
+          })
+          .join('') +
+        '</div>';
+    }
+
+    html += '<div class="day-tip-hint"><span>点击查看当天记录</span><span aria-hidden="true">→</span></div>';
+    return html;
+  }
+
+  function positionMonthDayTip(cell) {
+    var tip = dom.monthDayTip;
+    if (!tip || !cell) return;
+    var rect = cell.getBoundingClientRect();
+    var tw = tip.offsetWidth || 230;
+    var th = tip.offsetHeight || 150;
+    var gap = 10;
+    var margin = 10;
+    var center = rect.left + rect.width / 2;
+    var left = Math.max(margin, Math.min(window.innerWidth - tw - margin, center - tw / 2));
+    var spaceAbove = rect.top - margin;
+    var spaceBelow = window.innerHeight - rect.bottom - margin;
+    var below = spaceAbove < th + gap && spaceBelow > spaceAbove;
+    var top = below ? rect.bottom + gap : rect.top - th - gap;
+    top = Math.max(margin, Math.min(window.innerHeight - th - margin, top));
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+    tip.classList.toggle('is-below', below);
+    tip.style.setProperty('--tip-arrow', Math.max(16, Math.min(tw - 16, center - left)).toFixed(1) + 'px');
+  }
+
+  function hideMonthDayTip() {
+    if (monthDayTipHideTimer) {
+      clearTimeout(monthDayTipHideTimer);
+      monthDayTipHideTimer = null;
+    }
+    monthDayTipKey = null;
+    if (dom.monthDayTip) {
+      dom.monthDayTip.classList.remove('is-visible');
+      dom.monthDayTip.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function scheduleHideMonthDayTip() {
+    if (monthDayTipHideTimer) clearTimeout(monthDayTipHideTimer);
+    monthDayTipHideTimer = setTimeout(function () {
+      monthDayTipHideTimer = null;
+      hideMonthDayTip();
+    }, 90);
+  }
+
+  function showMonthDayTip(cell) {
+    if (!cell || !dom.monthDayTip || monthDayViewDate) return;
+    var key = cell.getAttribute('data-date');
+    var model = key ? monthDayModels[key] : null;
+    if (!model) return;
+    if (monthDayTipHideTimer) {
+      clearTimeout(monthDayTipHideTimer);
+      monthDayTipHideTimer = null;
+    }
+    monthDayTipKey = key;
+    dom.monthDayTip.innerHTML = buildMonthDayTipHtml(model);
+    dom.monthDayTip.setAttribute('aria-hidden', 'false');
+    positionMonthDayTip(cell);
+    dom.monthDayTip.classList.add('is-visible');
+  }
+
+  function eventTimeHtml(record, ts, dayStart, label) {
+    var info = recordTimeInfo(record, ts);
+    var prefix = Time.startOfDay(ts) < dayStart ? Time.formatMonthDayDot(ts) + ' ' : '';
+    return (
+      '<span class="df-node"><em>' +
+      label +
+      '</em><b>' +
+      escapeHtml(prefix + (info.dayLabel ? info.dayLabel + ' ' : '') + info.clock) +
+      '</b></span>'
+    );
+  }
+
+  function dayFlightEventsHtml(entry, dayStart) {
+    var record = entry.record;
+    var nodes = [eventTimeHtml(record, record.start, dayStart, '开车')];
+    if (recordKind(record) === 'real' && recordHasAir(record)) {
+      nodes.push(eventTimeHtml(record, record.takeoff, dayStart, '起飞'));
+      nodes.push(eventTimeHtml(record, record.landing, dayStart, '落地'));
+    }
+    nodes.push(eventTimeHtml(record, record.shutdown, dayStart, '关车'));
+    return (
+      '<div class="df-times">' +
+      nodes
+        .map(function (node) {
+          return node;
+        })
+        .join('<span class="df-arrow" aria-hidden="true">→</span>') +
+      '</div>'
+    );
+  }
+
+  function dayFlightCardHtml(entry, index, model) {
+    var record = entry.record;
+    var full = entry.durations;
+    var clipped =
+      !entry.isPlan && !entry.isInProgress && entry.actualMinutes < full.flightMinutes && entry.actualMinutes > 0;
+    var totalMinutes = entry.isPlan ? full.flightMinutes : entry.isInProgress || clipped ? entry.actualMinutes : full.flightMinutes;
+    var totalLabel = entry.isPlan ? '计划' : entry.isInProgress ? '已飞' : clipped ? '本日计入' : '飞行';
+    var classes = 'day-flight-card is-' + entry.kind;
+    if (entry.isPlan) classes += ' is-plan';
+    if (entry.isInProgress) classes += ' is-progress';
+    if (entry.isPrevDayTail || clipped) classes += ' is-tail';
+
+    var tags = '';
+    var isCrossMidnight = entry.isPrevDayTail || record.start < model.day.start || record.shutdown > model.day.end;
+    if (entry.isPlan) tags += '<span class="df-tag is-plan">未来计划</span>';
+    if (entry.isInProgress) tags += '<span class="df-tag is-live">进行中</span>';
+    if (isCrossMidnight) tags += '<span class="df-tag is-tail">跨午夜</span>';
+
+    var airMinutes = entry.isPlan ? full.airMinutes : entry.isInProgress || clipped ? entry.actualAirMinutes : full.airMinutes;
+    var meta = '';
+    if (entry.kind === 'real' && recordHasAir(record)) {
+      meta += '<span>空中 <b>' + Time.formatHM(airMinutes).text + '</b></span>';
+    } else if (entry.kind === 'sim') {
+      meta += '<span>模拟机 · 不计空中</span>';
+    } else {
+      meta += '<span>仅开关车 · 未记录空中</span>';
+    }
+    if (clipped) {
+      meta += '<i aria-hidden="true"></i><span>整段 ' + Time.formatHM(full.flightMinutes).text + '</span>';
+    } else if (entry.isInProgress) {
+      meta += '<i aria-hidden="true"></i><span>整段 ' + Time.formatHM(full.flightMinutes).text + '</span>';
+    }
+
+    var note = '';
+    if (clipped && entry.actualMinutes > 0) {
+      var from = Math.max(record.start, model.day.start);
+      var to = Math.min(record.shutdown, Math.min(model.day.end, model.now));
+      note =
+        '<div class="df-note"><span>本日计入 ' +
+        escapeHtml(Time.formatClock(from)) +
+        '–' +
+        escapeHtml(Time.formatClock(to)) +
+        ' · ' +
+        Time.formatHM(entry.actualMinutes).text +
+        '（' +
+        (entry.isPrevDayTail ? '跨午夜尾段' : '跨午夜前段') +
+        '）</span></div>';
+    } else if (entry.isInProgress) {
+      note =
+        '<div class="df-note"><span>进行中 · 截至 ' +
+        escapeHtml(Time.formatClock(model.now)) +
+        ' 已飞 ' +
+        Time.formatHM(entry.actualMinutes).text +
+        '，关车后计入完整时段</span></div>';
+    } else if (entry.isPlan) {
+      note = '<div class="df-note"><span>计划记录 · 到达后计入实时 / 本月统计</span></div>';
+    }
+
+    return (
+      '<article class="' +
+      classes +
+      '">' +
+      '<div class="df-head"><span class="df-index">' +
+      (index + 1 < 10 ? '0' : '') +
+      (index + 1) +
+      '</span><span class="record-type ' +
+      entry.kind +
+      '">' +
+      kindLabel(record) +
+      '</span>' +
+      tags +
+      '<span class="df-total"><em>' +
+      totalLabel +
+      '</em><b>' +
+      Time.formatHM(totalMinutes).text +
+      '</b></span></div>' +
+      dayFlightEventsHtml(entry, model.day.start) +
+      '<div class="df-meta">' +
+      meta +
+      '</div>' +
+      note +
+      '</article>'
+    );
+  }
+
+  function renderMonthDayView(model) {
+    if (!dom.monthDayView || !model) return;
+    var day = model.day;
+    var actual = model.actual;
+    var plan = model.plan;
+    var hasActual = dayHasData(actual);
+    var hasPlan = dayHasData(plan);
+    var summaryStat = hasActual ? actual : plan;
+    var summaryLabel = hasActual ? (day.isToday ? '今天已飞' : '当天飞行') : '计划飞行';
+    var html =
+      '<div class="month-day-view-inner">' +
+      '<div class="month-day-head">' +
+      '<button class="month-day-back" type="button" id="monthDayBack" data-month-day-back aria-label="返回本月逐日飞行日历"><span aria-hidden="true">←</span> 返回月历</button>' +
+      '<div class="month-day-heading"><p class="kicker">DAY DETAIL</p><h3 id="monthDayTitle">' +
+      escapeHtml(daySummaryLabel(day)) +
+      '</h3></div>' +
+      '<span class="week-detail-badge' +
+      (day.isToday ? ' is-today' : day.isFuture ? ' is-future' : '') +
+      '">' +
+      escapeHtml(dayBadgeLabel(day)) +
+      '</span>' +
+      '</div>';
+
+    if (hasActual || hasPlan) {
+      html +=
+        '<div class="month-day-summary' +
+        (hasActual ? '' : ' is-plan-only') +
+        '"><div class="mds-card mds-total"><span>' +
+        summaryLabel +
+        '</span><b>' +
+        Time.formatHM(summaryStat.flightMinutes).text +
+        '</b></div><div class="mds-card mds-real"><span><i aria-hidden="true"></i>真机</span><b>' +
+        Time.formatHM(summaryStat.realMinutes).text +
+        '</b></div><div class="mds-card mds-sim"><span><i aria-hidden="true"></i>模拟机</span><b>' +
+        Time.formatHM(summaryStat.simMinutes).text +
+        '</b></div></div>' +
+        '<div class="month-day-meta"><span>' +
+        summaryStat.count +
+        (hasActual ? ' 次飞行' : ' 条计划') +
+        '</span><i aria-hidden="true"></i><span>空中 ' +
+        Time.formatHM(summaryStat.airMinutes).text +
+        '</span>' +
+        (model.hasPrevTail && hasActual ? '<i aria-hidden="true"></i><span>含前一日跨午夜尾段</span>' : '') +
+        (model.hasInProgress ? '<i aria-hidden="true"></i><span>含进行中记录</span>' : '') +
+        '</div>';
+      if (hasActual && hasPlan) {
+        html +=
+          '<div class="month-day-plan-note"><span aria-hidden="true">＋</span>另有 ' +
+          plan.count +
+          ' 条未来计划 · ' +
+          Time.formatHM(plan.flightMinutes).text +
+          '（未计入本月）</div>';
+      } else if (!hasActual && hasPlan) {
+        html += '<div class="month-day-plan-note"><span aria-hidden="true">＋</span>计划未计入本月统计，到达后自动计入</div>';
+      }
+    }
+
+    if (!model.entries.length) {
+      html +=
+        '<div class="month-day-empty"><span class="month-day-empty-icon" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5h16M7 8.5V6.8c0-.7.5-1.3 1.2-1.3h7.6c.7 0 1.2.6 1.2 1.3v1.7M6.5 8.5l.8 9.2c.1.8.7 1.3 1.5 1.3h6.4c.8 0 1.4-.5 1.5-1.3l.8-9.2M9.5 12v4.2M14.5 12v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</span><b>' +
+        (day.isFuture ? '未来日期，暂无飞行计划' : day.isToday ? '今天还没有飞行记录' : '当天没有飞行记录') +
+        '</b><span>' +
+        (day.isFuture ? '到达这一天后，实时与本月统计会自动计入。' : '换一天看看，或返回月历继续浏览。') +
+        '</span></div>';
+    } else {
+      html +=
+        '<div class="month-day-section"><span>当天飞行记录</span><span>' +
+        model.entries.length +
+        ' 条' +
+        (hasPlan ? ' · 含计划' : '') +
+        '</span></div>' +
+        '<div class="day-flight-list">' +
+        model.entries
+          .map(function (entry, index) {
+            return dayFlightCardHtml(entry, index, model);
+          })
+          .join('') +
+        '</div>';
+    }
+
+    html += '</div>';
+    dom.monthDayView.innerHTML = html;
+  }
+
+  function syncMonthDayView() {
+    var inDay = Boolean(monthDayViewDate && monthDayModels[monthDayViewDate]);
+    if (dom.monthDetail) dom.monthDetail.classList.toggle('is-day-view', inDay);
+    if (dom.monthDetail) dom.monthDetail.setAttribute('aria-labelledby', inDay ? 'monthDayTitle' : 'monthDetailTitle');
+    if (dom.monthCalView) dom.monthCalView.hidden = inDay;
+    if (dom.monthDayView) dom.monthDayView.hidden = !inDay;
+  }
+
+  function openMonthDay(key) {
+    if (!key || !monthDayModels[key]) return;
+    monthDayViewDate = key;
+    renderMonthDayView(monthDayModels[key]);
+    syncMonthDayView();
+    hideMonthDayTip();
+    var back = dom.monthDayView && dom.monthDayView.querySelector('[data-month-day-back]');
+    if (back) {
+      try {
+        back.focus({ preventScroll: true });
+      } catch (err) {
+        back.focus();
+      }
+    }
+  }
+
+  function closeMonthDayView() {
+    var lastKey = monthDayViewDate;
+    monthDayViewDate = null;
+    syncMonthDayView();
+    hideMonthDayTip();
+    if (lastKey && dom.monthDetailGrid) {
+      var cell = dom.monthDetailGrid.querySelector('.month-cal-cell[data-date="' + lastKey + '"]');
+      if (cell) {
+        try {
+          cell.focus({ preventScroll: true });
+        } catch (err) {
+          cell.focus();
+        }
+      }
+    }
+  }
+
+  function bindMonthDayInteractions() {
+    if (dom.monthDetailGrid) {
+      dom.monthDetailGrid.addEventListener('pointerover', function (event) {
+        if (event.pointerType === 'touch' || isCoarsePointer()) return;
+        var cell = event.target.closest ? event.target.closest('.month-cal-cell[data-date]') : null;
+        if (cell) showMonthDayTip(cell);
+      });
+      dom.monthDetailGrid.addEventListener('pointerout', function (event) {
+        if (event.pointerType === 'touch' || isCoarsePointer()) return;
+        var cell = event.target.closest ? event.target.closest('.month-cal-cell[data-date]') : null;
+        if (cell) scheduleHideMonthDayTip();
+      });
+      dom.monthDetailGrid.addEventListener('focusin', function (event) {
+        if (isFocusVisible(event.target)) {
+          var cell = event.target.closest ? event.target.closest('.month-cal-cell[data-date]') : null;
+          if (cell) showMonthDayTip(cell);
+        }
+      });
+      dom.monthDetailGrid.addEventListener('focusout', function (event) {
+        if (event.target.closest && event.target.closest('.month-cal-cell[data-date]')) scheduleHideMonthDayTip();
+      });
+      dom.monthDetailGrid.addEventListener('click', function (event) {
+        var cell = event.target.closest ? event.target.closest('.month-cal-cell[data-date]') : null;
+        if (cell) openMonthDay(cell.getAttribute('data-date'));
+      });
+    }
+    if (dom.monthDayView) {
+      dom.monthDayView.addEventListener('click', function (event) {
+        if (event.target.closest && event.target.closest('[data-month-day-back]')) closeMonthDayView();
+      });
+    }
+  }
+
   function renderMonthDetail(stats) {
     if (!dom.monthDetailGrid || !stats.monthDays.length) return;
+    monthDayModels = buildMonthDayModels(stats);
     var days = stats.monthDays;
     var first = new Date(days[0].start);
     var offset = (first.getDay() + 6) % 7;
@@ -1405,6 +1931,8 @@
     }
 
     days.forEach(function (day) {
+      var key = Time.formatDateISO(day.start);
+      var model = monthDayModels[key];
       var classes = 'month-cal-cell';
       if (day.isToday) classes += ' is-today';
       if (day.isFuture) classes += ' is-future';
@@ -1416,7 +1944,7 @@
 
       var label = Time.formatMonthDay(day.start) + ' ' + Time.weekdayCN(day.start);
       if (day.isToday) label += '（今天）';
-      if (day.flightMinutes > 0) {
+      if (model && dayHasData(model.actual)) {
         label +=
           '：真机 ' +
           Time.formatHM(day.realMinutes).text +
@@ -1424,22 +1952,34 @@
           Time.formatHM(day.simMinutes).text +
           '，共 ' +
           Time.formatDurationLabel(day.flightMinutes);
+      } else if (model && dayHasData(model.plan)) {
+        label +=
+          '：未来计划 ' +
+          model.plan.count +
+          ' 条，共 ' +
+          Time.formatDurationLabel(model.plan.flightMinutes);
       } else if (day.isFuture) {
-        label += '：未到';
+        label += '：未到，暂无计划';
       } else {
         label += '：无飞行';
       }
+      if (model && dayHasData(model.actual) && dayHasData(model.plan)) {
+        label += '；另有 ' + model.plan.count + ' 条未来计划';
+      }
+      label += '。点击查看当天记录';
 
       html +=
-        '<span class="' +
+        '<button type="button" class="' +
         classes +
-        '" role="img" aria-label="' +
+        '" data-date="' +
+        key +
+        '" aria-label="' +
         escapeHtml(label) +
-        '" title="' +
-        escapeHtml(label) +
-        '"><b>' +
+        '"><span class="mc-day">' +
         day.day +
-        '</b></span>';
+        '</span>' +
+        (day.flightMinutes > 0 ? '<span class="mc-bar" aria-hidden="true"></span>' : '') +
+        '</button>';
     });
 
     var tail = (7 - ((offset + days.length) % 7)) % 7;
@@ -1448,12 +1988,13 @@
     }
     html += '</div>';
     dom.monthDetailGrid.innerHTML = html;
-    if (dom.monthDetailRange) {
-      dom.monthDetailRange.textContent =
-        Time.formatStamp(stats.monthStart, stats.now) +
-        ' → ' +
-        Time.formatStamp(stats.now, stats.now);
+
+    if (!monthDayViewDate || !monthDayModels[monthDayViewDate]) {
+      monthDayViewDate = null;
+    } else {
+      renderMonthDayView(monthDayModels[monthDayViewDate]);
     }
+    syncMonthDayView();
   }
 
   /* ---------- Segment tooltip + 168h hover detail ---------- */
@@ -1794,9 +2335,16 @@
     });
   }
 
-  function updateMonthState() {
-    var open = monthPinned || ((monthHover || monthFocus) && !monthSuppressed);
-    monthOpen = open;
+function updateMonthState() {
+  var open = monthPinned || ((monthHover || monthFocus) && !monthSuppressed);
+  monthOpen = open;
+  if (!open) {
+    if (monthDayViewDate) {
+      monthDayViewDate = null;
+      syncMonthDayView();
+    }
+    hideMonthDayTip();
+  }
 
     if (dom.monthCard) dom.monthCard.classList.toggle('is-open', open);
     if (dom.monthToggle) {
@@ -3401,14 +3949,16 @@
       if (event.target === dom.deleteDialog) closeDeleteDialog();
     });
 
-    window.addEventListener('scroll', function () {
-      if (activeTipSeg) hideChartTip();
-      requestScrollUI();
-    }, { passive: true });
-    window.addEventListener('resize', function () {
-      hideChartTip();
-      requestScrollUI();
-      publishPageMetrics();
+window.addEventListener('scroll', function () {
+  if (activeTipSeg) hideChartTip();
+  hideMonthDayTip();
+  requestScrollUI();
+}, { passive: true });
+window.addEventListener('resize', function () {
+  hideChartTip();
+  hideMonthDayTip();
+  requestScrollUI();
+  publishPageMetrics();
     });
     window.addEventListener('load', function () {
       publishPageMetrics();
@@ -3421,9 +3971,10 @@
       tick(false);
     });
 
-    bindWeekInteractions();
-    bindMonthInteractions();
-    bindSegmentTooltips();
+bindWeekInteractions();
+bindMonthInteractions();
+bindMonthDayInteractions();
+bindSegmentTooltips();
     bindAnyInteractions();
     bindFormTypeTabs();
     bindNavIntent();

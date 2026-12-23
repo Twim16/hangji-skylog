@@ -1,6 +1,6 @@
 {
   "name": "skylog",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "航迹 SkyLog · 个人飞行时间日志（纯静态、无依赖）",
   "engines": {
@@ -15,6 +15,8 @@
     "capture:week": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/week-expanded.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/week-rolling.js --hover-selectors \".stat-168;.week-row:last-child .week-seg:last-child\" --hover-wait 600",
     "capture:week-calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/week-calendar.png --width 1440 --height 1200 --dpr 2 --wait 1000 --eval-file scripts/previews/week-calendar.js",
     "capture:month": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/month-detail.png --width 1440 --height 1250 --dpr 2 --wait 1000 --eval-file scripts/previews/month-detail.js --hover-selectors \"#monthCard\" --hover-wait 650",
+    "capture:month-hover": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/month-hover.png --width 1440 --height 1250 --dpr 2 --wait 1000 --eval-file scripts/previews/month-hover.js",
+    "capture:month-day": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/month-day.png --width 1440 --height 1250 --dpr 2 --wait 1000 --eval-file scripts/previews/month-day.js",
     "capture:rules": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/form-rollover.png --width 1440 --height 1000 --dpr 2 --wait 1000 --eval-file scripts/previews/form-rollover.js",
     "capture:any": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-24h-five-days.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-five.js",
     "capture:calendar": "node scripts/capture.mjs --url http://127.0.0.1:4173/index.html?demo=1 --out preview/any-24h-calendar.png --width 1440 --height 1100 --dpr 2 --wait 1000 --eval-file scripts/previews/any-calendar.js",

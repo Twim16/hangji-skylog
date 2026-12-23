@@ -116,7 +116,7 @@
         seg24.every((seg) => seg.tagName === 'BUTTON' && seg.getAttribute('aria-label').includes('开车') && seg.getAttribute('aria-label').includes('关车')),
       seg24.map((seg) => seg.getAttribute('aria-label'))
     );
-    check('week detail range matches the 168h window', flat(text(q('#weekDetailRange'))) === Time.formatStamp(stats.window168.start, T0) + ' → ' + Time.formatStamp(T0, T0));
+    check('week card range matches the 168h window while detail is open', flat(text(q('#range168'))) === Time.formatStamp(stats.window168.start, T0) + ' → ' + Time.formatStamp(T0, T0));
 
     // ------------------------------------------------------------------
     // 2. Hover expands the module; rows animate in; tooltip works

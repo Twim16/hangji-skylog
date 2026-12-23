@@ -89,7 +89,7 @@
     q('#weekToggle').click();
     await sleep(380);
     check('calendar detail opens with natural-day hint', q('#weekCard').classList.contains('is-open') && flat(text('weekDetailHint')).includes('自然日（00:00–24:00）') && flat(text('weekDetailHint')).includes('今天只显示已发生部分'), flat(text('weekDetailHint')));
-    check('calendar detail range ends at now', flat(text('weekDetailRange')) === '12.10 00:00 → 12.16 16:55', text('weekDetailRange'));
+    check('week card range ends at now while its detail is open', flat(text('range168')) === '12.10 00:00 → 12.16 16:55', text('range168'));
     const r1CalSeg = q('.week-seg[data-flight-id="' + r1.id + '"]');
     over(r1CalSeg);
     await sleep(140);
@@ -104,7 +104,7 @@
     check('rolling rows are 24h windows ending now', weekRows().length === 7 && weekRows().every((row) => flat(row.querySelector('.week-row-sub').textContent) === '连续 24h') && flat(weekRows()[6].querySelector('.week-row-dates').textContent).includes('→') && flat(weekRows()[6].querySelector('.week-row-total').textContent) === '05:50', weekRows().map((r) => flat(r.querySelector('.week-row-dates').textContent)));
     check('rolling mode restores the rolling tooltip context', (() => { const seg = q('.week-seg[data-flight-id="' + r1.id + '"]'); if (!seg) return false; return seg.getAttribute('data-context') === 'week'; })());
     check('rolling mode preference is saved as v2', (() => { try { return JSON.parse(window.localStorage.getItem('skylog.prefs.v2')).weekMode === 'rolling'; } catch (err) { return false; } })());
-    check('rolling detail range starts 168h ago', flat(text('weekDetailRange')) === '12.09 16:55 → 12.16 16:55', text('weekDetailRange'));
+    check('rolling card range starts 168h ago while its detail is open', flat(text('range168')) === '12.09 16:55 → 12.16 16:55', text('range168'));
 
     // Switch back to calendar days while the detail is open.
     q('.week-mode-btn[data-week-mode="calendar"]').click();

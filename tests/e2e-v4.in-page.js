@@ -321,8 +321,8 @@
       'month detail legend, hint and range are populated',
       flat(q('#monthDetailGrid').getAttribute('aria-label')) === '本月逐日飞行日历' &&
         flat(text('#monthDetail')).includes('黑圈标出今天') &&
-        /12\.01 00:00 → 12\.18 18:00/.test(text('monthDetailRange')),
-      { range: text('monthDetailRange') }
+        /12\.01 00:00 → 12\.18 18:00/.test(text('rangeMonth')),
+      { range: text('rangeMonth') }
     );
 
     hoverOut(q('#monthCard'));
