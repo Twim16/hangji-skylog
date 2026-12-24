@@ -117,9 +117,9 @@
 
     const amountButtons = qa('#rewardAmounts [data-amount]');
     check(
-      'reward offers 1 / 5 / 10 / 20 yuan choices',
+      'reward offers 1 / 2 / 5 / 10 yuan choices',
       amountButtons.length === 4 &&
-        amountButtons.map((button) => flat(button.textContent)).join('|') === '¥1|¥5|¥10|¥20',
+        amountButtons.map((button) => flat(button.textContent)).join('|') === '¥1|¥2|¥5|¥10',
       amountButtons.map((button) => flat(button.textContent))
     );
     check(
@@ -140,13 +140,14 @@
         text('rewardPayNote').includes('¥10'),
       { active: q('#rewardAmounts .is-active').getAttribute('data-amount'), note: text('rewardPayNote') }
     );
-    q('#rewardAmounts [data-amount="20"]').click();
+    q('#rewardAmounts [data-amount="2"]').click();
     await sleep(80);
     check(
-      'selecting ¥20 updates the selection',
-      q('#rewardAmounts .is-active').getAttribute('data-amount') === '20' &&
-        q('#rewardAmounts [data-amount="20"]').getAttribute('aria-pressed') === 'true' &&
-        text('rewardPayNote').includes('¥20'),
+      'selecting ¥2 updates the selection and drops the old ¥10 selection',
+      q('#rewardAmounts .is-active').getAttribute('data-amount') === '2' &&
+        q('#rewardAmounts [data-amount="2"]').getAttribute('aria-pressed') === 'true' &&
+        q('#rewardAmounts [data-amount="10"]').getAttribute('aria-pressed') === 'false' &&
+        text('rewardPayNote').includes('¥2'),
       { active: q('#rewardAmounts .is-active').getAttribute('data-amount'), note: text('rewardPayNote') }
     );
 

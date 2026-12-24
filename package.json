@@ -1,6 +1,6 @@
 {
   "name": "skylog",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "description": "航迹 SkyLog · 个人飞行时间日志（纯静态、无依赖）",
   "engines": {
