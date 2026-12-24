@@ -13,6 +13,22 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/v2.css">
+  <!-- 百度统计：仅统计页面访问，不读取也不上传飞行记录。
+       本地预览 / file:// / 自动化测试（?noanalytics=1）不加载，避免把调试访问算进统计。 -->
+  <script id="baidu-tongji">
+    var _hmt = _hmt || [];
+    (function () {
+      var host = location.hostname;
+      var local = location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host === "0.0.0.0";
+      if (local) return;
+      if (/[?&]noanalytics=1(?:&|$)/.test(location.search)) return;
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?00725af34482014e3c2e28360eb4e95b";
+      hm.async = true;
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
 </head>
 <body class="app-v2">
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -576,6 +592,8 @@
         <span class="save-status" id="saveStatus"><i class="save-dot" aria-hidden="true"></i><span id="saveStatusText">数据保存在本机浏览器</span></span>
         <span class="meta-sep" aria-hidden="true">·</span>
         <span>每 60 秒自动更新</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span id="analyticsNote" title="仅统计页面访问，不读取也不上传飞行记录">访问统计：百度统计</span>
         <span class="meta-sep" aria-hidden="true">·</span>
         <a class="footer-link" href="#feedback">意见反馈</a>
       </div>
